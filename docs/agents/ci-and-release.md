@@ -24,7 +24,7 @@ Nothing is published yet, and nothing deploys. Every release needs the owner's y
 
 ### The first version of a package is staged by hand
 
-npm's trusted publishing is configured in a package's settings, so the package must exist first. The owner needs npm 11.15.0 or later (`npm --version`) and must be signed in with two-factor authentication. Stop if any command fails:
+npm's trusted publishing is configured in a package's settings, so the package must exist first. The owner needs npm 11.15.0 or later (`npm --version`) and must be signed in with two-factor authentication. Run `scripts/first-release.sh` from an up-to-date `main`; `DRY_RUN=1` stops before touching npm. It runs these steps, stopping if any command fails:
 
 ```sh
 make ci &&
