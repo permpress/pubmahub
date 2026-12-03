@@ -124,10 +124,10 @@ export function readFeedXml(chunks: Iterable<string>, url: string, wanted: Items
     if (!root) return { ok: false, error: "not a feed: there is no root element" };
     warnings.push(...outcome.warnings.map((warning) => `damaged: ${warning}`));
   } catch (error) {
-    if (error instanceof NotAFeed || error instanceof XmlError) {
-      return { ok: false, error: error.message };
-    }
-    throw error;
+    if (!(error instanceof NotAFeed || error instanceof XmlError)) throw error;
+    // When only the feed's details are wanted, what was read before the fault still counts.
+    if (wanted !== "none" || !root) return { ok: false, error: error.message };
+    warnings.push(`damaged: ${error.message}`);
   }
 
   if (kind === "atom") {

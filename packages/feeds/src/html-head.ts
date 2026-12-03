@@ -12,6 +12,16 @@ const HEAD_ELEMENTS = new Set(["html", "head", "title", "base", "link", "meta", 
 const INERT_ELEMENTS = new Set(["noscript", "template"]);
 /** Each end tag searches the open elements, so unbounded nesting costs quadratic time. */
 const DEPTH_LIMIT = 50;
+/** Every link may copy the base address, so both their number and its length are bounded. */
+const LINK_LIMIT = 500;
+const ADDRESS_LIMIT = 2048;
+
+/** `href` resolved against `base`, or undefined when it is unreadable or overlong. */
+function resolveAddress(href: string, base: string): string | undefined {
+  if (href.length > ADDRESS_LIMIT) return undefined;
+  const url = URL.parse(href, base)?.href;
+  return url !== undefined && url.length <= ADDRESS_LIMIT ? url : undefined;
+}
 
 /** The `<link>` elements in the head of an HTML page, resolved against its address or `<base>`. */
 export function headLinks(html: string, pageUrl: string): HeadLink[] {
@@ -30,9 +40,10 @@ export function headLinks(html: string, pageUrl: string): HeadLink[] {
         if (!HEAD_ELEMENTS.has(name)) return parser.pause();
         const href = attributes["href"]?.trim();
         if (!href) return;
-        if (name === "base") base ??= URL.parse(href, pageUrl)?.href;
+        if (name === "base") base ??= resolveAddress(href, pageUrl);
         if (name !== "link") return;
-        const url = URL.parse(href, base ?? pageUrl)?.href;
+        if (links.length >= LINK_LIMIT) return parser.pause();
+        const url = resolveAddress(href, base ?? pageUrl);
         if (!url) return;
         const rels = relationTypes(attributes["rel"] ?? "");
         const type = (attributes["type"] ?? "").split(";")[0]!.trim().toLowerCase();

@@ -3,7 +3,7 @@
 import { relationTypes, type Link } from "./link.ts";
 
 // Each pattern allows one way to match a run of spaces, so none backtracks over it.
-const TARGET = /\s*(?:,\s*)?<(?<url>[^>]*)>/y; // , <https://hub.example.com/>
+const TARGET = /\s*(?:,\s*)?<(?<url>[^<>]*)>/y; // , <https://hub.example.com/>
 const PARAMETER = /\s*;\s*(?<name>[^\s=;,]+)(?:\s*=\s*(?:"(?<quoted>(?:[^"\\]|\\.)*)"|(?<bare>[^;,]*)))?/y; // ; rel="hub self"
 const SKIP_PAST_COMMA = /[^,]*,/y; // junk,
 

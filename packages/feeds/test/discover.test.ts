@@ -33,7 +33,7 @@ describe("Link headers", () => {
 
   test("reads a long hostile header quickly", () => {
     const started = Date.now();
-    for (const header of ["<".repeat(100_000), `<a>;${" ".repeat(100_000)}`, `<a>; t="${"\\\\".repeat(50_000)}`, ",".repeat(100_000)]) {
+    for (const header of ["<,".repeat(100_000), "<".repeat(100_000), `<a>;${" ".repeat(100_000)}`, `<a>; t="${"\\\\".repeat(50_000)}`, ",".repeat(100_000)]) {
       parseLinkHeader(header, URL_);
     }
     expect(Date.now() - started).toBeLessThan(2000);
@@ -67,6 +67,16 @@ describe("discovering hubs", () => {
   test("finds a hub that follows more items than parsing would keep", () => {
     const rss = `<rss version="2.0" xmlns:a="http://www.w3.org/2005/Atom"><channel>${"<item><guid>g</guid></item>".repeat(600)}<a:link rel="hub" href="https://late.example.com/"/></channel></rss>`;
     expect(hubs(rss).hubs).toEqual(["https://late.example.com/"]);
+  });
+
+  test.each(["<br>".repeat(120), "<!DOCTYPE x>"])("keeps a feed's details when a later item cannot be read: %#", async (fault) => {
+    const rss = `<rss version="2.0" xmlns:a="http://www.w3.org/2005/Atom"><channel><title>T</title><a:link rel="hub" href="https://hub.example.com/"/><item><description>${fault}`;
+    expect(hubs(rss).hubs).toEqual(["https://hub.example.com/"]);
+  });
+
+  test("survives a huge base shared by thousands of links", () => {
+    const page = `<head><base href="/${"a".repeat(1_000_000)}/">${'<link rel=hub href="https://h.example.com/">'.repeat(10_000)}`;
+    expect(hubs(page).hubs).toEqual(["https://h.example.com/"]);
   });
 
   test("passes over what noscript and template hold, and keeps reading", () => {
