@@ -4,7 +4,7 @@
 |---|---|
 | ID | `W1` |
 | Status | `ready` |
-| Plan | [plan](../../plans/docs-site.md), D1, D2, D3, and D6 |
+| Plan | [plan](../../plans/docs-site.md), D1, D2, D3, and D6; D-004 in the [decision log](../../guidelines/stop-and-ask.md) |
 | Depends on | None |
 | ADRs | 0006 |
 | Branch | `feat/w1-site-chapters` |
@@ -18,7 +18,7 @@ A command builds the guide, packages, and security pages in the chosen look.
 
 ## Context
 
-The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
+The [plan](../../plans/docs-site.md) holds the chosen layouts, the look, and the table of chapters.
 
 ## Scope
 
@@ -41,7 +41,8 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
 - [ ] Add `marked` 18.3.0 and `make site`.
 - [ ] Read README sections by heading and fail on a missing or repeated heading.
 - [ ] Rewrite README links so that they work on the site.
-- [ ] Build six chapters, a packages page, and a security page, with a temporary home page that lists the chapters.
+- [ ] Build the six chapters in the plan's table, a packages page, and a security page, with a temporary home page that lists the chapters.
+- [ ] Change the `changes` filter in `ci.yml` so that a package README or `SECURITY.md` counts as code, and update the Makefile's header comment.
 
 ## Edge cases (must be covered)
 
@@ -68,7 +69,7 @@ make ci
 
 ## Docs to update
 
-`docs/agents/layout.md`, `commands.md`, `ci-and-release.md`, and `README.md`.
+`docs/agents/layout.md`, `commands.md`, `ci-and-release.md`, `README.md`, and the scope in `SECURITY.md`.
 
 ## Risks and open questions
 

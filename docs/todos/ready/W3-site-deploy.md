@@ -4,7 +4,7 @@
 |---|---|
 | ID | `W3` |
 | Status | `ready` |
-| Plan | [plan](../../plans/docs-site.md), D7 |
+| Plan | [plan](../../plans/docs-site.md), D7; D-004 in the [decision log](../../guidelines/stop-and-ask.md) |
 | Depends on | W2 |
 | ADRs | 0006 |
 | Branch | `ci/w3-site-deploy` |
@@ -30,13 +30,16 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
 
 | File | Change |
 |---|---|
-| `.github/workflows/pages.yml`, `.github/workflows/actions.lock` | (new) build and deploy |
+| `.github/workflows/pages.yml` | (new) build and deploy |
+| `.github/workflows/actions.lock` | Regenerate with `gh actions-lock` |
 | `README.md`, `packages/*/README.md` | Link to the site where it helps a reader |
 
 ## Steps
 
-- [ ] Add the workflow: build with a read-only token, deploy in the `github-pages` environment.
-- [ ] Turn on GitHub Pages with Actions as its source, and limit the environment to `main`.
+- [ ] Add the workflow with `actions/configure-pages`, `actions/upload-pages-artifact`, and `actions/deploy-pages`, then run `gh actions-lock`.
+- [ ] Build with a read-only token. Give only the deploy job `pages: write` and `id-token: write`, in the `github-pages` environment.
+- [ ] Serialise deploys: one concurrency group with `cancel-in-progress: false`.
+- [ ] Turn on GitHub Pages with Actions as its source, and limit the environment to `main`. D-004 records the owner's yes to turning Pages on.
 - [ ] After the first deploy, load every published page.
 
 ## Edge cases (must be covered)

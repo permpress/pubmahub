@@ -15,4 +15,4 @@ One file per hard-to-reverse decision. Agents must not assume a decision that is
 | [0003](0003-items-are-identified-within-a-feed.md) | Items are identified within a feed, with versioned fingerprints | Accepted | [shared-feed-packages](../plans/shared-feed-packages.md) |
 | [0004](0004-packages-are-public-on-npm.md) | Packages are published publicly on npm under @pubmahub | Accepted | [shared-feed-packages](../plans/shared-feed-packages.md) |
 | [0005](0005-releases-publish-on-merge.md) | A merged version raise publishes the package without approval | Accepted | [shared-feed-packages](../plans/shared-feed-packages.md) |
-| [0006](0006-the-docs-site-is-built-from-the-package-readmes.md) | The docs site is a static build of the package READMEs | Accepted | [docs-site](../plans/docs-site.md) |
+| [0006](0006-the-docs-site-is-built-from-the-package-readmes.md) | The docs site is a static build of the package READMEs | Proposed | [docs-site](../plans/docs-site.md) |

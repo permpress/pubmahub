@@ -1,6 +1,6 @@
 # 0006. The docs site is a static build of the package READMEs
 
-- **Status:** Accepted (owner, 2026-12-03)
+- **Status:** Proposed (the W1 build can change it)
 - **Date:** 2026-12-03
 - **Plan:** [docs-site](../plans/docs-site.md), D1 and D2
 
@@ -16,7 +16,7 @@ A script in `site/` builds static pages. Guide chapters take their reference tex
 
 A fix to a README reaches npm with the next release and the site with the next merge. Renaming a heading fails the build until the chapter list changes too. The project maintains its own small page templates, and has no built-in search.
 
-The owner approved building and publishing the site. This record's choice of generator is the building agent's, and the owner may change it.
+The owner approved building and publishing the site. They have not decided how it is generated: that choice is the building agent's, and the owner may change it.
 
 ## Alternatives considered
 
