@@ -6,7 +6,11 @@ export interface DeclaredLink {
   rels: string[];
 }
 
+/** Registered types may be written in full, under this address. */
+const REGISTRY = "http://www.iana.org/assignments/relation/";
+
 /** The types in a `rel` value, such as "Hub  self". */
 export function relationTypes(rel: string): string[] {
-  return rel.toLowerCase().split(/\s+/).filter(Boolean);
+  const written = rel.toLowerCase().split(/\s+/).filter(Boolean);
+  return written.map((type) => type.replace(REGISTRY, ""));
 }

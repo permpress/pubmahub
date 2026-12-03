@@ -60,6 +60,11 @@ describe("discovering hubs", () => {
     expect(hubs(page)).toEqual({ self: "https://example.com/b/me", hubs: ["https://hub.example.com/?a=1&b=2"], source: "document" });
   });
 
+  test("reads a relation written as its registry address", () => {
+    const link = "<https://hub.example.com/>; rel=\"http://www.iana.org/assignments/relation/hub\"";
+    expect(hubs("", { link }).hubs).toEqual(["https://hub.example.com/"]);
+  });
+
   test("reports none, and drops addresses that are not web addresses", () => {
     expect(hubs('<html><head><link rel="hub" href="javascript:x"></head></html>', { link: "<ftp://x/>; rel=hub" })).toEqual({ hubs: [], source: "none" });
   });
