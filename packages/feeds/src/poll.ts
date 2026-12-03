@@ -19,6 +19,8 @@ export interface PollState {
   validatorsUrl?: string;
   /** Digest of the last body read whole, for servers that send no validators. */
   bodyHash?: string;
+  /** Digest of a damaged body already reported, until a whole one replaces it. */
+  damagedHash?: string;
   /** Polls in a row that got no usable answer. */
   failures: number;
   /** ISO 8601. */
@@ -80,7 +82,7 @@ function requireState(state: PollState): void {
   const isOptionalText = (value: unknown) => value === undefined || typeof value === "string";
   if (state.v !== 1) throw new TypeError(`unknown poll state version: ${String(state.v)}`);
   if (!isCount(state.rev) || !isCount(state.failures)) throw new TypeError("rev and failures must be whole numbers, zero or more");
-  if (![state.etag, state.lastModified, state.validatorsUrl, state.bodyHash].every(isOptionalText)) {
+  if (![state.etag, state.lastModified, state.validatorsUrl, state.bodyHash, state.damagedHash].every(isOptionalText)) {
     throw new TypeError("validators and the digest must be text");
   }
   requireWebAddress(String(state.url));
@@ -157,9 +159,13 @@ function permanentMove({ redirects, url }: Answer): { movedPermanentlyTo?: strin
 /** Decides what a body with a good status means. */
 async function readBody(answer: Answer, visit: Visit, maxItems: number | undefined): Promise<PollResult> {
   const bodyHash = await sha256Hex(answer.bytes);
-  const next = { ...replaceValidators(succeeded(visit), answer), bodyHash };
+  const { damagedHash: _damagedHash, ...answered } = replaceValidators(succeeded(visit), answer);
+  const whole = { ...answered, bodyHash };
+  // Items may be missing from a damaged body, so no validator may stop it being fetched again.
+  const partial = { ...withoutValidators(succeeded(visit)), damagedHash: bodyHash };
   const moved = permanentMove(answer);
-  if (bodyHash === visit.state.bodyHash) return { outcome: "unchanged", state: next, ...moved };
+  if (bodyHash === visit.state.bodyHash) return { outcome: "unchanged", state: whole, ...moved };
+  if (bodyHash === visit.state.damagedHash) return { outcome: "unchanged", state: partial, ...moved };
 
   const input = { bytes: answer.bytes, headers: answer.headers, url: answer.url };
   const { result, readToEnd, damaged } = await parseDocument({ ...input, ...(maxItems === undefined ? {} : { maxItems }) });
@@ -169,8 +175,7 @@ async function readBody(answer: Answer, visit: Visit, maxItems: number | undefin
   const linksInFeed = () => ({ self: feed.selfUrl, hubs: feed.hubUrls });
   // Links after the last item read are only seen by reading the document again.
   const discovery = readToEnd ? chooseHubs(answer.headers, answer.url, linksInFeed) : discoverHubs(input);
-  // Items may be missing from a damaged body, so nothing may stop the next poll fetching it again.
-  const state = damaged ? succeeded(visit) : next;
+  const state = damaged ? partial : whole;
   return { outcome: "updated", feed, items, discovery, state, warnings, ...moved };
 }
 
@@ -212,9 +217,8 @@ export async function pollFeed(state: PollState, net: Net, now: Date, options: P
   if (!answer.ok) return couldNotFetch(answer, visit);
   // A 304 speaks for the address that sent the validators. After a redirect elsewhere,
   // it may hide a different feed, so that one is asked for again, without conditions.
-  if (answer.status !== 304 || answer.url === state.validatorsUrl) {
-    return decide(answer, visit, isConditional(state), options.maxItems);
-  }
+  const isSettled = answer.status !== 304 || !isConditional(state) || answer.url === state.validatorsUrl;
+  if (isSettled) return decide(answer, visit, isConditional(state), options.maxItems);
   const unconditional = { ...visit, state: withoutValidators(state) };
   const again = await safeFetch(feedRequest(unconditional.state), net);
   if (!again.ok) return couldNotFetch(again, unconditional);

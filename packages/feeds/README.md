@@ -55,17 +55,22 @@ await saveState(result.state, { onlyIfRevisionIs: state.rev });
 | `outcome` | Meaning | Next wait |
 |---|---|---|
 | `updated` | A changed body: `feed`, `items`, `warnings`, and the hubs in `discovery` | The interval |
-| `unchanged` | A 304 to a conditional request, or the same body as before | The interval |
+| `unchanged` | A 304 to a conditional request, or a body already reported | The interval |
 | `failed` | No usable answer; see `error` | Doubles with each failure, up to a day or your longer interval |
 | `rate-limited` | A 429, or a 503 that says when to return | The longer of the backoff and `Retry-After`, up to seven days |
 | `blocked` | The address was refused | As for `failed` |
 | `gone` | A 410: stop polling | Seven days |
 
-The interval is one hour unless you pass `intervalMs`, up to seven days. `nextPollAt` in the state is advice: `pollFeed` fetches whenever you call it. `movedPermanentlyTo` is set when the server answered and every redirect was a 301 or 308. The state keeps the old address until you change it.
+The interval is one hour unless you pass `intervalMs`, up to seven days. `nextPollAt` in the state is advice: `pollFeed` fetches whenever you call it. Hubs are reported only with `updated`.
 
-Two cases fetch more than you might expect. A 304 reached through a redirect to a new address is asked for again without conditions. A damaged body returns its items but keeps no validators, so the next poll fetches it whole again. Hubs are reported only with `updated`.
+`movedPermanentlyTo` is set when the server answered and every redirect was a 301 or 308. The state keeps the old address until you change it.
 
-A new body has the same items as before more often than you might expect. Compare their identifiers with what you stored.
+Two cases cost more fetching, so that items are not missed:
+
+- **A 304 after a redirect to a new address** may hide another feed, so `pollFeed` asks that address again without conditions.
+- **A damaged body** saves no validators, so later polls fetch it whole. Its items are returned once, without any item the document was cut off inside.
+
+A changed body often repeats items. Compare their identifiers with what you stored.
 
 ## Treat everything as untrusted
 

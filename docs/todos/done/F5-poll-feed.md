@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `F5` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D3, D4, and the API block |
 | Depends on | F2, F4b, F6 |
 | ADRs | None |
 | Branch | `feat/f5-poll-feed` |
 | PR title | `feat(feeds): poll a feed` |
 | Size | M |
-| PR | — |
+| PR | [#14](https://github.com/permpress/pubmahub/pull/14) |
 
 ## Goal
 
@@ -36,10 +36,10 @@ State is plain JSON that the caller stores. Work can repeat and arrive out of or
 
 ## Steps
 
-- [ ] Send validators and compare a digest of the body.
-- [ ] Turn answers and failures into outcomes.
-- [ ] Back off, and honour `Retry-After`.
-- [ ] Report a permanent move.
+- [x] Send validators and compare a digest of the body.
+- [x] Turn answers and failures into outcomes.
+- [x] Back off, and honour `Retry-After`.
+- [x] Report a permanent move.
 
 ## Edge cases (must be covered)
 
@@ -78,9 +78,19 @@ Publishers that change something on every response defeat both validators and th
 ## Definition of done
 
 - [x] Claimed: this file is in `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Implementation Record
+
+2026-12-03.
+
+- Validators are tied to the address that sent them. A 304 from another address is asked for again without conditions.
+- A damaged body is reported once, saves no validators, and leaves out an item the document was cut off inside. That also changes `parseFeed`.
+- Hubs are reported only with `updated`. `Cache-Control` is ignored.
+- Reviews: a high-effort code review, a medium second round, and a readability review. Findings and fixes are in the commit messages.
+- Tested with a fake transport and fixed times. No real feed was polled.

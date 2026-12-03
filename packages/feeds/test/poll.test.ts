@@ -127,14 +127,20 @@ describe("trouble", () => {
 
   test("keeps no validators or digest from a damaged body, and leaves out its half item", async () => {
     const cut = feed("<item><guid>1</guid></item><item><guid>2</gu").replace("</channel></rss>", "");
-    const result = await poll(start(), { body: cut, headers: { etag: '"x"' } });
-    expect(result).toMatchObject({ outcome: "updated", items: [{ id: "1" }], state: { rev: 1, failures: 0 } });
+    const good = await poll(start(), { body: ONE, headers: { etag: '"a"' } });
+    const result = await poll(good.state, { body: cut, headers: { etag: '"x"' } });
+    expect(result).toMatchObject({ outcome: "updated", items: [{ id: "1" }], state: { rev: 2, failures: 0, bodyHash: good.state.bodyHash } });
     expect(result.state.etag).toBeUndefined();
-    expect(result.state.bodyHash).toBeUndefined();
+    const again = await poll(result.state, { body: cut, headers: { etag: '"x"' } });
+    expect(again).toMatchObject({ outcome: "unchanged", state: { damagedHash: result.state.damagedHash } });
+    expect(again.state.etag).toBeUndefined();
+    expect((await poll(again.state, { body: feed("") })).state.damagedHash).toBeUndefined();
   });
 
-  test("calls a 304 to an unconditional request a failure", async () => {
-    expect(await poll(start(), { status: 304 })).toMatchObject({ outcome: "failed", state: { failures: 1 } });
+  test("calls a 304 to an unconditional request a failure, without asking twice", async () => {
+    const { net, sent } = network({ status: 304 }, { status: 304 });
+    expect(await pollFeed(start(), net, NOW)).toMatchObject({ outcome: "failed", state: { failures: 1 } });
+    expect(sent).toHaveLength(1);
   });
 
   test.each([301, 410, 500])("still reports a permanent move when the last answer is %i", async (status) => {
