@@ -20,6 +20,13 @@ Rules for the moments when an agent must wait for the owner. They protect money,
 - The owner's words: "We'll make the releases automatic, not needing approvals from me" (2026-12-03).
 - Our reading (the owner may correct it): merging a raised version of a package already on npm publishes it. Everything else in this file still needs a yes.
 
+### D-002: May `feeds` accept newer releases of `safe-fetch`?
+- Asked: 2026-12-03 by the agent preparing the first `feeds` release. Affects: `packages/feeds/package.json`.
+- Why it matters: with an exact version, a `safe-fetch` security fix reaches `feeds` users only after a new `feeds` release.
+- Options: A allow newer compatible releases (`^0.1.2`); B keep exactly 0.1.2. Recommended: A, so that fixes reach users.
+- The owner's words: "go ahead" (2026-12-03), replying to a report that asked for "use the range" or publishing as it was.
+- Our reading (the owner may correct it): option A, for sibling packages of this repository only. Third-party versions stay exact.
+
 ## Record each owner decision in this format
 
 ```markdown

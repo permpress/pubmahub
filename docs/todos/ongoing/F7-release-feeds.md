@@ -100,4 +100,4 @@ Reviews: a high-effort code review (3 findings), a low second round (2), and a r
 
 **Outstanding:** the owner publishes the first version with `scripts/first-release.sh packages/feeds` and adds a trusted publisher; then an application tries the installed release. This todo stays in `ongoing/` until then.
 
-**Owner's decision:** asked whether `feeds` should accept newer `safe-fetch` patches, with that recommended, the owner answered "go ahead" (2026-12-03). `feeds` asks for `^0.1.2`.
+**Decided:** `feeds` asks for `safe-fetch` `^0.1.2` ([D-002](../../guidelines/stop-and-ask.md)).
