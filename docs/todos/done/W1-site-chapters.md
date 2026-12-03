@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `W1` |
-| Status | `ready` |
+| Status | `done` |
 | Plan | [plan](../../plans/docs-site.md), D1, D2, D3, and D6; D-004 in the [decision log](../../guidelines/stop-and-ask.md) |
 | Depends on | None |
 | ADRs | 0006 |
 | Branch | `feat/w1-site-chapters` |
 | PR title | `feat(site): build the guide from the package readmes` |
 | Size | L (one build and its stylesheet; split no further without shipping unstyled pages) |
-| PR | — |
+| PR | [#24](https://github.com/permpress/pubmahub/pull/24) |
 
 ## Goal
 
@@ -38,11 +38,11 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts, the look, and the
 
 ## Steps
 
-- [ ] Add `marked` 18.3.0 and `make site`.
-- [ ] Read README sections by heading and fail on a missing or repeated heading. The plan's "Introduction" is the text before the first `##`.
-- [ ] Rewrite README links so that they work on the site.
-- [ ] Build the six chapters in the plan's table, a packages page, and a security page, with a temporary home page that lists the chapters.
-- [ ] Change the `changes` filter in `ci.yml` so that a package README or `SECURITY.md` counts as code, and update the Makefile's header comment. `make test` runs a full build, so the `code` job covers it.
+- [x] Add `marked` 18.3.0 and `make site`.
+- [x] Read README sections by heading and fail on a missing or repeated heading. The plan's "Introduction" is the text before the first `##`.
+- [x] Rewrite README links so that they work on the site.
+- [x] Build the six chapters in the plan's table, a packages page, and a security page, with a temporary home page that lists the chapters.
+- [x] Change the `changes` filter in `ci.yml` so that a package README or `SECURITY.md` counts as code, and update the Makefile's header comment. `make test` runs a full build, so the `code` job covers it.
 
 ## Edge cases (must be covered)
 
@@ -77,10 +77,18 @@ README prose was written for npm. A chapter may need a heading added or reworded
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Implementation Record
+
+2026-12-03. `make site` writes nine pages. In Chrome, all nine were loaded in frames 360, 900, and 1280 pixels wide: no page scrolled sideways. One guide page was viewed by eye at desktop width, and another two at 360 pixels. On one guide page, the first Tab press showed the skip link.
+
+Not checked: a full keyboard pass, other browsers, a screen reader, and a real phone.
+
+The reviews added refusals of raw HTML, images, and unsafe links in the Markdown, and moved side notes above the reference text on narrow screens. The side notes were written for the site. The home page is a list of chapters until W2.

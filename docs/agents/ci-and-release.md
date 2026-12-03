@@ -10,6 +10,10 @@
 - No retries in PR lanes: report flaky tests, do not hide them.
 - Hangs are caught by the test runner's timeout, not by wall-clock assertions.
 
+## A change to a package README or `SECURITY.md` runs the code checks
+
+The docs site is built from these files. A pull request that changes one therefore runs the code job, whose tests build the site. Other Markdown changes skip that job.
+
 ## Supply chain (turn these on when the project has dependencies)
 
 - Pin actions: `gh actions-lock` records each tag's commit in `.github/workflows/actions.lock`; a CI job verifies it.

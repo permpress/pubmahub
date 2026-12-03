@@ -8,6 +8,7 @@
 | `make check-docs` | `scripts/check-todos.mjs` (board consistency), `scripts/check-doc-indexes.mjs` (every doc is indexed), `scripts/check-fact-log.mjs` (fact-check logs add up) |
 | `make check-code` | `tsc` on the packages. No linter yet; `.jscpd.json` is ready for `npx jscpd .` |
 | `make test` | Repo script tests, and package tests on Node and in a local Workers runtime. Run `pnpm install` first. Nothing runs on a deployed Worker |
+| `make site` | Builds the docs site into `site/dist/` from the package READMEs and `SECURITY.md`. Run `pnpm install` first |
 | `make check-package` | `scripts/check-package.mjs`: build, pack, check the files, and use each tarball from an empty project; fetches dependencies from npm |
 | `scripts/pending-release.mjs` | Lists package versions npm does not have; the Release workflow uses it |
 | `scripts/first-release.sh` | Publishes a package's first version. Only the owner runs it, except with `DRY_RUN=1` |

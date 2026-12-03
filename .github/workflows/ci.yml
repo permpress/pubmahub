@@ -31,7 +31,9 @@ jobs:
         run: |
           if [ -z "$BASE" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           files="$(git diff --name-only "$BASE"...HEAD)"
-          if grep -qvE '^(docs/|.*\.md$|\.agents/|\.claude/)' <<< "$files"; then
+          # The docs site is built from the package READMEs and SECURITY.md, so a change to one is code.
+          if grep -qvE '^(docs/|.*\.md$|\.agents/|\.claude/)' <<< "$files" ||
+            grep -qE '^(packages/[^/]+/README|SECURITY)\.md$' <<< "$files"; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"

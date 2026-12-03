@@ -1,7 +1,8 @@
 # One task entry point. `make ci` runs what CI runs, so "green locally" means "green in CI".
-# CI runs `make check-docs` on every pull request, and `check-code` and `test` when code changes.
+# CI runs `make check-docs` on every pull request, and the code targets when code, a package README,
+# or SECURITY.md changes.
 
-.PHONY: help check check-docs check-code check-package fmt test todos doctor ci
+.PHONY: help check check-docs check-code check-package site fmt test todos doctor ci
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -18,6 +19,9 @@ check-code: ## Type-check the packages (no linter yet)
 
 check-package: ## Build and pack each package, check what ships, and try it in an empty project
 	node scripts/check-package.mjs
+
+site: ## Build the docs site into site/dist (needs `pnpm install`)
+	node site/build.mjs
 
 fmt: ## STUB: no formatter chosen yet
 	@echo "fmt: not configured yet."

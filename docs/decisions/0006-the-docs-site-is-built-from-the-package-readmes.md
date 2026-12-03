@@ -1,6 +1,6 @@
 # 0006. The docs site is a static build of the package READMEs
 
-- **Status:** Proposed (the W1 build can change it)
+- **Status:** Proposed (first built in W1; the owner may change the generator)
 - **Date:** 2026-12-03
 - **Plan:** [docs-site](../plans/docs-site.md), D1 and D2
 
