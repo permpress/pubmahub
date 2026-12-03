@@ -35,6 +35,8 @@ npm stage download <stage-id>            # inspect what will be published
 npm stage approve <stage-id>
 ```
 
+A new version cannot be approved until npm's automated review finishes. If approval is refused for that reason, wait a few minutes and run only the approve command again.
+
 npm's web documentation says a new name can be staged, but the help bundled with npm 11.17.0 says the package must already exist. If staging the new name is refused, publish the same checked tarball with `npm publish <tarball> --access public`.
 
 Staging a new name publishes a public `0.0.0-stage` placeholder. A version staged from a laptop carries no provenance.

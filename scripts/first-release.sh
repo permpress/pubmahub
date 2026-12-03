@@ -54,7 +54,13 @@ read -r -p "Stage id from the list above: " stage
 (cd "$out" && npm stage download "$stage")
 echo "Inspect the downloaded copy in $out before approving."
 confirm "Approve it and make it public?" "approve"
-npm stage approve "$stage"
+if ! npm stage approve "$stage"; then
+  echo
+  echo "Approval failed; read the error above. The version stays staged, so do not run this"
+  echo "script again. If npm's automated review has not finished, wait a few minutes, then:"
+  echo "  npm stage approve $stage"
+  exit 1
+fi
 
 cat <<NEXT
 
