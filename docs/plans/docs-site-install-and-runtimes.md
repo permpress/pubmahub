@@ -1,6 +1,6 @@
 # Say how to install each package, and where it runs
 
-- **Status:** In progress
+- **Status:** Done
 - **Date:** 2026-12-03
 - **Baseline:** `main` at `06d0e72`, inspected 2026-12-03
 - **Asked for by:** the owner
