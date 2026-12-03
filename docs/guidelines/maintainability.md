@@ -28,7 +28,7 @@ Derive the health report's limits from the same linter config, so the limits nev
 
 ## Pin and age dependencies
 
-Pin exactly (`save-exact`). Choose releases at least a week old, matched in dependabot's cooldown and the package manager's minimum release age. Exception: a known vulnerability moves you to the fixing release however new; record the alert in the upgrade commit.
+Pin exactly (`save-exact`). One exception: a published package asks for a sibling package with `workspace:^`, so that a sibling's compatible releases reach users on their own: patches below version 1.0, and minor releases too from 1.0 ([D-002](stop-and-ask.md), 2026-12-03). Choose releases at least a week old, matched in dependabot's cooldown and the package manager's minimum release age. Exception: a known vulnerability moves you to the fixing release however new; record the alert in the upgrade commit.
 
 ## Never run third-party code with your credentials
 

@@ -100,4 +100,4 @@ Reviews: a high-effort code review (3 findings), a low second round (2), and a r
 
 **Outstanding:** the owner publishes the first version with `scripts/first-release.sh packages/feeds` and adds a trusted publisher; then an application tries the installed release. This todo stays in `ongoing/` until then.
 
-**Open question for the owner:** `feeds` asks for exactly `safe-fetch` 0.1.2. A range (`workspace:^`) would let a `safe-fetch` fix reach users without a `feeds` release, against the repository's exact-pin rule.
+**Decided:** `feeds` asks for `safe-fetch` `^0.1.2` ([D-002](../../guidelines/stop-and-ask.md)).
