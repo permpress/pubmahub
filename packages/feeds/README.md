@@ -18,6 +18,19 @@ else for (const item of result.items) console.log(item.id, item.title);
 
 Bad input is reported in the result. A `url` that is not an absolute web address, or a negative `maxItems`, throws.
 
+## Where it runs
+
+| Runtime | Support |
+|---|---|
+| Node 24 | Supported |
+| Cloudflare Workers | Supported |
+| Bun | Tried: 1.4.4 on macOS |
+| Browsers | Tried in Chrome. `discoverFeeds` and `pollFeed` need a transport that you write, without address checks, and cross-origin rules apply |
+
+"Supported" runtimes are tested on every change. "Tried" means checked once by hand, in December 2026. Deno, other browsers, and Bun on Linux or Windows have not been tried.
+
+With pnpm or Bun, use `pnpm add` or `bun add` in place of `npm install`.
+
 ## Find feeds and hubs
 
 ```ts

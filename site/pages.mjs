@@ -1,5 +1,5 @@
 import { CHAPTERS, chapterSections } from "./chapters.mjs";
-import { codeBlock, headingId, installCommand, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
+import { codeBlock, headingId, installCommand, INTRO, renderMarkdown, REPOSITORY_URL, requiredSection } from "./markdown.mjs";
 import { page, singleColumn } from "./layout.mjs";
 import { STEPS } from "./pipeline.mjs";
 import { SUMMARY } from "./summary.mjs";
@@ -64,11 +64,20 @@ export function packagesPage(packages) {
     return `<h2 id="${folder}">${name}</h2>
 ${renderMarkdown(summary, file)}
 ${codeBlock(installCommand(sections.get(INTRO), file), "sh")}
+${whereItRuns(folder, packages.get(folder))}
 <p>Version ${version} · <a href="https://www.npmjs.com/package/${name}">npm</a> · <a href="${REPOSITORY_URL}/blob/main/${file}">README</a></p>
 <p>In the guide: ${chapterLinks}</p>`;
   });
   const body = singleColumn(`<h1>Three <span>packages</span></h1>\n${entries.join("\n")}`);
   return page({ title: "Packages · pubmahub", description: "The three pubmahub packages and how to install them.", root: "", currentNavId: "packages", body });
+}
+
+function whereItRuns(folder, readme) {
+  const heading = "Where it runs";
+  const section = requiredSection(readme, heading, "the packages page");
+  // The page puts the section under a package's own heading, so it takes a lower level and its own id.
+  const body = section.slice(section.indexOf("\n"));
+  return `<h3 id="${folder}-${headingId(heading)}">${heading}</h3>\n${renderMarkdown(body, readme.file)}`;
 }
 
 /** `policy` is the sections of SECURITY.md. */
@@ -98,6 +107,7 @@ ${stepTabs.join("\n")}
 ${STEPS.map(stepPanel).join("\n")}
 <p id="announcement" class="visually-hidden" role="status"></p>
 ${codeBlock("npm install @pubmahub/safe-fetch @pubmahub/feeds @pubmahub/websub", "sh")}
+<p>Supported on Node 24 and Cloudflare Workers, and tried on Bun. <a href="packages.html">Where each package runs</a></p>
 </main>`;
   return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push, on Node and Cloudflare Workers.", root: "", script: "home.js", body });
 }

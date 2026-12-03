@@ -2,7 +2,7 @@
 // README of `packageFolder`, where INTRO means the text before the first `##` heading. Written here:
 // `name` for chapter lists, `title` and `titleAccent` for the two-colour page title, `lede`, and `notes`.
 // A note is HTML that uses only <strong>, <em>, and <code>, so that the text files can carry it as Markdown.
-import { INTRO } from "./markdown.mjs";
+import { INTRO, requiredSection } from "./markdown.mjs";
 
 export const CHAPTERS = [
   {
@@ -90,11 +90,6 @@ export const CHAPTERS = [
  * `packages` maps a package's folder name to an object holding its README's `file` and `sections`.
  */
 export function chapterSections(chapter, packages) {
-  const { file, sections } = packages.get(chapter.packageFolder);
-  return chapter.headings.map((heading) => {
-    if (!sections.has(heading)) {
-      throw new Error(`${file} has no "## ${heading}" heading, which the "${chapter.name}" chapter needs`);
-    }
-    return sections.get(heading);
-  });
+  const readme = packages.get(chapter.packageFolder);
+  return chapter.headings.map((heading) => requiredSection(readme, heading, `the "${chapter.name}" chapter`));
 }

@@ -1,6 +1,7 @@
 // The documentation as plain text for language models, after the proposal at https://llmstxt.org/.
 import { CHAPTERS, chapterSections } from "./chapters.mjs";
 import { absoluteLinks, installCommand, INTRO, REPOSITORY_URL } from "./markdown.mjs";
+import { managerCommands } from "./install.mjs";
 import { SUMMARY } from "./summary.mjs";
 
 /** Where the site is published. The text files are read away from it, so their links are absolute. */
@@ -18,8 +19,8 @@ export function textFiles(packages, policy) {
 function indexText(packages) {
   const chapterLines = CHAPTERS.map((chapter) => `- [${chapter.name}](${SITE_URL}guide/${chapter.slug}.md): ${chapter.lede}`);
   const packageLines = [...packages.values()].map(({ name, version, file, sections }) => {
-    const install = installCommand(sections.get(INTRO), file);
-    return `- [${name}](https://www.npmjs.com/package/${name}): version ${version}. Install with \`${install}\`.`;
+    const [npm, pnpm, bun] = managerCommands(installCommand(sections.get(INTRO), file)).map(([, command]) => `\`${command}\``);
+    return `- [${name}](https://www.npmjs.com/package/${name}): version ${version}. Install with ${npm}, ${pnpm}, or ${bun}.`;
   });
   return `# pubmahub
 
