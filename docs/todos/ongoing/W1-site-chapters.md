@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `W1` |
-| Status | `ready` |
+| Status | `ongoing` |
 | Plan | [plan](../../plans/docs-site.md), D1, D2, D3, and D6; D-004 in the [decision log](../../guidelines/stop-and-ask.md) |
 | Depends on | None |
 | ADRs | 0006 |
@@ -77,7 +77,7 @@ README prose was written for npm. A chapter may need a heading added or reworded
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [ ] Follows the applicable guidelines
 - [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
 - [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
