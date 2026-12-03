@@ -1,6 +1,7 @@
 import { CHAPTERS } from "./chapters.mjs";
-import { codeBlock, installCommand, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
+import { codeBlock, headingId, installCommand, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
 import { page, singleColumn } from "./layout.mjs";
+import { STEPS } from "./pipeline.mjs";
 
 /**
  * `packages` maps a package's folder name to `{ name, version, file, sections }`, where `file` is the
@@ -87,11 +88,43 @@ ${renderMarkdown([...policy.values()].join("\n\n"), "SECURITY.md")}
 }
 
 export function homePage() {
-  const chapters = CHAPTERS.map((chapter) => `<li><a href="guide/${chapter.slug}.html">${chapter.name}</a></li>`);
-  const body = singleColumn(`<h1>Follow a feed <span>from the web to your database</span></h1>
-<p class="lede">TypeScript packages for RSS, Atom, JSON Feed, podcasts, and WebSub push, on Node 24 and Cloudflare Workers.</p>
-<ol>
-${chapters.join("\n")}
-</ol>`);
-  return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push.", root: "", body });
+  const steps = STEPS.map((step, index) => {
+    return `<li><a href="#${step.id}" data-step="${step.id}" data-answer="${answerId(step, step.answers[0])}"><span class="count">0${index + 1}</span><strong>${step.label}</strong><code>${step.functionName}</code></a></li>`;
+  });
+  const body = `<main id="content" class="home">
+<h1>Follow a feed <span>from the web to your database</span></h1>
+<p class="lede">Choose the step you are on, then what happened. The code and the next move follow.</p>
+<nav aria-label="Steps"><ol class="steps">
+${steps.join("\n")}
+</ol></nav>
+${STEPS.map(stepPanel).join("\n")}
+<p id="announcement" class="visually-hidden" role="status"></p>
+${codeBlock("npm install @pubmahub/safe-fetch @pubmahub/feeds @pubmahub/websub", "sh")}
+</main>`;
+  return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push, on Node and Cloudflare Workers.", root: "", script: "home.js", body });
+}
+
+function answerId(step, answer) {
+  return `${step.id}-${headingId(answer.name)}`;
+}
+
+function stepPanel(step) {
+  const choices = step.answers.map((answer) => `<a href="#${answerId(step, answer)}" data-answer="${answerId(step, answer)}">${answer.name}</a>`);
+  const answers = step.answers.map((answer) => `<article class="answer" id="${answerId(step, answer)}">
+<div class="code">
+${codeBlock(`${step.call}\n${answer.code}`, "ts")}</div>
+<div class="meaning">
+<h3>${answer.title}</h3>
+<p>${answer.means}</p>
+<p><strong>Do next:</strong> ${answer.next}</p>
+<p><a href="guide/${step.chapter}.html">Read the chapter</a></p>
+</div>
+</article>`);
+  return `<section class="step" id="${step.id}">
+<h2>${step.label}: what happened?</h2>
+<nav class="choices" aria-label="${step.label}: what happened?">
+${choices.join("\n")}
+</nav>
+${answers.join("\n")}
+</section>`;
 }

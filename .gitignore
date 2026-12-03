@@ -25,6 +25,7 @@ target/
 dist/
 release/
 coverage/
+.typecheck-*/
 .wrangler/
 
 # Worktrees created inside the repo, and per-machine agent settings

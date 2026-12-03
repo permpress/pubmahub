@@ -12,9 +12,11 @@ const NAV_LINKS = [
 
 /**
  * Wraps a page body in the shared document and header. `root` is the relative path from the page to
- * the site's top folder, so that the site works under any address.
+ * the site's top folder, so that the site works under any address. `script` names a file in that
+ * folder to run on the page.
  */
-export function page({ title, description, root, currentNavId, body }) {
+export function page({ title, description, root, currentNavId, script, body }) {
+  const scriptTag = script ? `\n<script src="${root}${script}" defer></script>` : "";
   const links = NAV_LINKS.map(({ id, label, path }) => {
     const current = id === currentNavId ? ' aria-current="true"' : "";
     return `<a href="${root}${path}"${current}>${label}</a>`;
@@ -28,7 +30,7 @@ export function page({ title, description, root, currentNavId, body }) {
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${escapeHtml(FONTS_URL)}">
-<link rel="stylesheet" href="${root}style.css">
+<link rel="stylesheet" href="${root}style.css">${scriptTag}
 </head>
 <body>
 <a class="skip" href="#content">Skip to the content</a>
