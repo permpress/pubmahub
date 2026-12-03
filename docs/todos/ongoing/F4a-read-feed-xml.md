@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `F4a` |
-| Status | `ready` |
+| Status | `ongoing` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D9 |
 | Depends on | F1 |
 | ADRs | [0003](../../decisions/0003-items-are-identified-within-a-feed.md) |
@@ -77,7 +77,7 @@ The tokenizer recovers silently; damage detection may miss a form we have not th
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [ ] Follows the applicable guidelines
 - [ ] `/code-review` run per `AGENTS.md`; findings and fixes in commit messages
 - [ ] `/writing-review` run on any prose
