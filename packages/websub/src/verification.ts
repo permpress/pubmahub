@@ -45,16 +45,22 @@ function leaseEnd(query: URLSearchParams, now: Date): string | undefined {
 
 const earlier = (a: string, b: string) => (Date.parse(a) <= Date.parse(b) ? a : b);
 
-function leaseOf(secret: string | undefined, confirmedAt: string, expiresAt: string): Lease {
+/** Time enough for a hub to switch to the new secret. */
+const REPLACED_SECRET_MS = 24 * 3_600_000;
+
+function leaseOf({ secret, confirmedAt, expiresAt }: { secret: string | undefined; confirmedAt: string; expiresAt: string }): Lease {
   return { confirmedAt, expiresAt, ...(secret ? { secret } : {}) };
 }
 
-/** The hub confirms what was asked for. A replaced secret is kept while its lease would run. */
+/** The hub confirms what was asked for. A replaced secret is kept for a day at most. */
 function accept(state: Subscription, expiresAt: string, now: Date): Subscription {
   const secret = state.pending?.secret;
   const replaced = state.active?.secret;
-  const abandoned = replaced && replaced !== secret ? { abandoned: abandon(state, replaced, state.active!.expiresAt) } : {};
-  return revise(state, { active: leaseOf(secret, now.toISOString(), expiresAt), ...abandoned }, ["pending"]);
+  const isReplaced = replaced !== undefined && replaced !== secret;
+  const grace = new Date(now.getTime() + REPLACED_SECRET_MS).toISOString();
+  const abandoned = isReplaced ? { abandoned: abandon(state, replaced, earlier(grace, state.active!.expiresAt)) } : {};
+  const active = leaseOf({ secret, confirmedAt: now.toISOString(), expiresAt });
+  return revise(state, { active, ...abandoned }, ["pending", "setbacks"]);
 }
 
 /**
@@ -63,13 +69,13 @@ function accept(state: Subscription, expiresAt: string, now: Date): Subscription
  */
 function reconfirm(state: Subscription, active: Lease, expiresAt: string): Subscription {
   const shortest = earlier(active.expiresAt, expiresAt);
-  return shortest === active.expiresAt ? state : revise(state, { active: leaseOf(active.secret, active.confirmedAt, shortest) });
+  return shortest === active.expiresAt ? state : revise(state, { active: { ...active, expiresAt: shortest } });
 }
 
 function confirmSubscribe(state: Subscription, query: URLSearchParams, challenge: string, now: Date): VerificationOutcome {
   const expiresAt = leaseEnd(query, now);
   // The specification requires a lease; without one there is nothing to hold the hub to.
-  if (!expiresAt || state.ended || state.pending?.mode === "unsubscribe") return refused(state);
+  if (!expiresAt || state.ended || state.leaving) return refused(state);
   const confirmed = (next: Subscription): VerificationOutcome => ({ response: echo(challenge), state: next, event: "verified" });
   if (state.pending) return confirmed(accept(state, expiresAt, now));
   const { active } = state;
@@ -82,12 +88,12 @@ function confirmUnsubscribe(state: Subscription, challenge: string): Verificatio
   const confirmed = (next: Subscription): VerificationOutcome => ({ response: echo(challenge), state: next, event: "unsubscribed" });
   // A hub that missed the first confirmation asks again.
   if (state.ended === "unsubscribed") return confirmed(state);
-  if (state.ended || state.pending?.mode !== "unsubscribe") return refused(state);
-  return confirmed(revise(state, { ended: "unsubscribed" }, ["active", "pending", "abandoned"]));
+  if (state.ended || !state.leaving) return refused(state);
+  return confirmed(revise(state, { ended: "unsubscribed" }, ["active", "pending", "abandoned", "leaving", "setbacks"]));
 }
 
 function recordDenial(state: Subscription): VerificationOutcome {
-  const next = state.ended === "denied" ? state : revise(state, { ended: "denied" }, ["active", "pending", "abandoned"]);
+  const next = state.ended === "denied" ? state : revise(state, { ended: "denied" }, ["active", "pending", "abandoned", "leaving", "setbacks"]);
   return { response: new Response(null, { status: 200 }), state: next, event: "denied" };
 }
 

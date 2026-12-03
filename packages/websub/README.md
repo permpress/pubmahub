@@ -58,12 +58,12 @@ if (result.kind === "poll-topic") await schedulePoll(state.topic);
 return response;
 ```
 
-`saveItems` and `schedulePoll` stand for your own code. `handleDelivery` consumes the request's body and changes no state. If you cannot keep a delivery, answer with a server error so that the hub retries.
+`saveItems` and `schedulePoll` stand for your own code. `handleDelivery` changes no state, and may consume the request's body. If you cannot keep a delivery, answer with a server error so that the hub retries.
 
 | `result.kind` | When | Response |
 |---|---|---|
 | `delivery` | The signature matches; `bytes` is the content | 204 |
-| `poll-topic` | The subscription has no secret, or the body is over `maxBytes`: fetch the topic yourself | 204 |
+| `poll-topic`: `no-secret` or `too-large` | The subscription has no secret, or the body is over `maxBytes`: fetch the topic yourself | 204 |
 | `rejected`: `signature` | A secret is set and the signature is bad or missing; no content is returned | 204 |
 | `rejected`: `not-active` | A subscribe is pending and nothing is running | 503 |
 | `rejected`: `unknown` or `expired` | No record, ended, or lapsed with nothing pending | 410 |
@@ -77,13 +77,22 @@ return response;
 import { expirePending, needsRenewal, prepareSubscribe } from "@pubmahub/websub";
 
 let next = expirePending(state, new Date());
+if (next !== state) await save(next);
 if (needsRenewal(next, new Date())) {
   const prepared = prepareSubscribe(next, { topic: next.topic, hub: next.hub, callbackBase }, new Date());
   // save prepared.state, then send prepared.request
 }
 ```
 
-Call these from your scheduler. A renewal is due once half of the lease has passed. `expirePending` gives up on a request the hub has not checked within 24 hours, and returns the same object when nothing is due. A subscription that was never confirmed is not renewed: start it again when you choose to.
+Call these from your scheduler. A renewal is due once half of the lease has passed. `expirePending` gives up on a request the hub has not checked within 24 hours, and returns the same object when nothing is due.
+
+`needsRenewal` stays false in three cases, so that a scheduler cannot hammer a hub or undo your wishes:
+
+- **After a failed or unanswered subscribe,** until `setbacks.retryAt`. The wait starts at five minutes and doubles, up to a day, or an eighth of a short lease.
+- **Once you ask to unsubscribe,** even if the hub never answers. Call `prepareUnsubscribe` again to retry.
+- **Before the first confirmation.** Start such a subscription again when you choose to.
+
+A secret that a renewal replaces stays acceptable for a day at most.
 
 ## Protect the callback
 

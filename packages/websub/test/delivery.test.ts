@@ -54,7 +54,7 @@ describe("signed content", () => {
 describe("content that cannot be trusted or held", () => {
   test("is only a hint without a secret, even when signed", async () => {
     const state = confirm(prepareSubscribe(null, { ...options, hub: "http://hub.example.com/" }, NOW).state);
-    expect(await deliver(state, await sign("x", BODY))).toEqual({ status: 204, result: { kind: "poll-topic", reason: "unsigned" } });
+    expect(await deliver(state, await sign("x", BODY))).toEqual({ status: 204, result: { kind: "poll-topic", reason: "no-secret" } });
   });
 
   test("is only a hint when over the limit", async () => {
@@ -80,6 +80,16 @@ describe("a subscription that takes nothing", () => {
     expect(await deliver(active(), undefined, { method: "PUT" })).toMatchObject({ status: 405, result: { reason: "method" } });
   });
 
+  test("reads a body sent in single bytes", async () => {
+    const state = active();
+    const bytes = new TextEncoder().encode(BODY);
+    let sent = 0;
+    const body = new ReadableStream({ pull: (controller) => (sent < bytes.length ? controller.enqueue(bytes.slice(sent, ++sent)) : controller.close()) });
+    const request = new Request(state.callback, { method: "POST", headers: { "x-hub-signature": await sign(state.active!.secret!, BODY) }, body, duplex: "half" } as RequestInit);
+    const { result } = await handleDelivery(request, state, NOW, { maxBytes: 100_000 });
+    expect(result.kind === "delivery" && new TextDecoder().decode(result.bytes)).toBe(BODY);
+  });
+
   test.each([-1, 1.5, Number.NaN])("throws for a limit of %s", async (maxBytes) => {
     await expect(deliver(active(), undefined, { maxBytes })).rejects.toThrow(TypeError);
   });
@@ -95,12 +105,15 @@ describe("during and after a renewal", () => {
     expect(await accepts(renewing, renewing.pending!.secret!)).toBe("delivery");
   });
 
-  test("accepts the replaced secret only while its lease would have run", async () => {
-    const before = active();
-    const renewed = confirm(subscribe(before), 360_000);
-    expect(await accepts(renewed, before.active!.secret!, at(9))).toBe("delivery");
-    expect(await accepts(renewed, before.active!.secret!, at(11))).toBe("rejected");
-  });
+  test.each([[36_000, 9, 11], [3_600_000, 23, 25]])(
+    "accepts a replaced secret from a %s second lease at hour %s but not hour %s",
+    async (seconds, during, after) => {
+      const before = confirm(subscribe(), seconds);
+      const renewed = confirm(subscribe(before), 360_000);
+      expect(await accepts(renewed, before.active!.secret!, at(during))).toBe("delivery");
+      expect(await accepts(renewed, before.active!.secret!, at(after))).toBe("rejected");
+    },
+  );
 
   test("keeps delivering when the renewal fails", async () => {
     const before = active();
@@ -135,5 +148,36 @@ describe("renewal and expiry", () => {
     expect(expired).toMatchObject({ rev: renewing.rev + 1, active: renewing.active });
     expect(expired.pending).toBeUndefined();
     expect(expired.abandoned!.map((one) => one.secret)).toContain(renewing.pending!.secret);
+  });
+});
+
+describe("after trouble", () => {
+  const refusedByHub = (state: Subscription) =>
+    recordHubResponse(state, state.rev, { ok: true, status: 400, headers: new Headers(), bytes: new Uint8Array(), url: options.hub, redirects: [] }).state;
+
+  test("waits longer before each new attempt to renew", () => {
+    let state = confirm(subscribe(), 864_000);
+    const waits: number[] = [];
+    let now = at(120);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      state = refusedByHub(prepareSubscribe(state, options, now).state);
+      const wait = (Date.parse(state.setbacks!.retryAt) - now.getTime()) / 60_000;
+      expect(needsRenewal(state, new Date(now.getTime() + (wait - 1) * 60_000))).toBe(false);
+      now = new Date(state.setbacks!.retryAt);
+      expect(needsRenewal(state, now)).toBe(true);
+      waits.push(wait);
+    }
+    expect(waits).toEqual([5, 10, 20, 40]);
+    expect(confirm(prepareSubscribe(state, options, now).state).setbacks).toBeUndefined();
+  });
+
+  test("does not renew what you asked to leave, even once the request expires", () => {
+    const expired = expirePending(prepareUnsubscribe(active(), NOW).state, at(26));
+    expect(expired.pending).toBeUndefined();
+    expect(needsRenewal(expired, at(30))).toBe(false);
+    const url = new URL(expired.callback);
+    url.search = new URLSearchParams({ "hub.mode": "unsubscribe", "hub.topic": expired.topic, "hub.challenge": "c" }).toString();
+    expect(handleVerification(new Request(url), expired, at(30)).event).toBe("unsubscribed");
+    expect(prepareSubscribe(expired, options, at(30)).state.leaving).toBeUndefined();
   });
 });

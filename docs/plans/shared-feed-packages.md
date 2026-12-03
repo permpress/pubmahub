@@ -103,9 +103,10 @@ pollFeed(state: PollState, net: Net, now: Date, options?: { maxItems?: number; i
 // @pubmahub/websub
 interface Subscription {
   v: 1; rev: number; callbackId: string; callback: string; topic: string; hub: string;
-  active?: { secret?: string; expiresAt: string };
+  active?: { secret?: string; confirmedAt: string; expiresAt: string };
   pending?: { mode: "subscribe" | "unsubscribe"; secret?: string; requestedAt: string };
   abandoned?: { secret: string; until: string }[];        // replaced, dropped, or timed out
+  leaving?: true; setbacks?: { count: number; retryAt: string };
   ended?: "denied" | "unsubscribed";
 }
 prepareSubscribe(previous: Subscription | null,
@@ -120,13 +121,13 @@ handleVerification(request: Request, state: Subscription | null, now: Date):
 handleDelivery(request: Request, state: Subscription | null, now: Date, limits: { maxBytes: number }):
   Promise<{ response: Response; result:
     | { kind: "delivery"; bytes: Uint8Array; contentType: string }
-    | { kind: "poll-topic"; reason: "too-large" | "unsigned" }
+    | { kind: "poll-topic"; reason: "too-large" | "no-secret" }
     | { kind: "rejected"; reason: "method" | "signature" | "unknown" | "not-active" | "expired" } }>;
 needsRenewal(state: Subscription, now: Date): boolean;
 expirePending(state: Subscription, now: Date): Subscription;
 ```
 
-The caller picks the subscription from its own callback path. `handleDelivery` consumes the request body and changes no state. If `hub` differs from the previous record, `prepareSubscribe` returns a new one; the caller keeps the old record until it ends.
+The caller picks the subscription from its own callback path. `handleDelivery` may consume the request body and changes no state. If `hub` differs from the previous record, `prepareSubscribe` returns a new one; the caller keeps the old record until it ends.
 
 ### Subscription rules
 

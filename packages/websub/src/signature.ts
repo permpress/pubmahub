@@ -9,7 +9,8 @@ const ALGORITHMS: ReadonlyMap<string, { name: string; digestBytes: number }> = n
 const HEADER = /^(?<method>[a-z0-9]+)=(?<hex>[0-9a-f]+)$/i; // sha256=1f3a…
 
 export interface Signature {
-  algorithm: string;
+  /** The hash name Web Crypto knows. */
+  hash: string;
   digest: Uint8Array<ArrayBuffer>;
 }
 
@@ -21,12 +22,12 @@ export function readSignature(header: string | null): Signature | undefined {
   if (!algorithm || hex.length !== algorithm.digestBytes * 2) return undefined;
   const digest = new Uint8Array(algorithm.digestBytes);
   for (let i = 0; i < digest.length; i += 1) digest[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  return { algorithm: algorithm.name, digest };
+  return { hash: algorithm.name, digest };
 }
 
 /** True if any of the secrets signed this body. Web Crypto compares in constant time. */
 export async function isSignedBy(secrets: readonly string[], signature: Signature, body: Uint8Array<ArrayBuffer>): Promise<boolean> {
-  const hmac = { name: "HMAC", hash: signature.algorithm };
+  const hmac = { name: "HMAC", hash: signature.hash };
   for (const secret of secrets) {
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), hmac, false, ["verify"]);
     if (await crypto.subtle.verify("HMAC", key, signature.digest, body)) return true;

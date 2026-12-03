@@ -1,7 +1,7 @@
 // What the subscriber sends to a hub, and what the hub answers straight away.
 
 import type { FetchResult, OutboundRequest } from "@pubmahub/safe-fetch";
-import { abandonPending, requireDate, requireSubscription, requireWebAddress, revise, type PendingChange, type Subscription } from "./subscription.ts";
+import { abandonPending, dropPending, requireDate, requireSubscription, requireWebAddress, revise, type PendingChange, type Subscription } from "./subscription.ts";
 
 export interface SubscribeOptions {
   /** The feed's own address, as discovery gave it. */
@@ -96,7 +96,8 @@ export function prepareSubscribe(previous: Subscription | null, options: Subscri
   const isRenewal = previous !== null && !previous.ended && previous.hub === hub && previous.topic === topic;
   const secret = secretFor(hub, isRenewal ? previous : null);
   const pending: PendingChange = { mode: "subscribe", requestedAt: now.toISOString(), ...(secret ? { secret } : {}) };
-  const state = isRenewal ? revise(previous, { pending }) : { ...newSubscription(topic, hub, callbackBase), pending };
+  // Asking to subscribe again withdraws an earlier wish to leave.
+  const state = isRenewal ? revise(previous, { pending }, ["leaving"]) : { ...newSubscription(topic, hub, callbackBase), pending };
   const request = formRequest(state, {
     "hub.mode": "subscribe",
     ...(secret ? { "hub.secret": secret } : {}),
@@ -110,7 +111,7 @@ export function prepareUnsubscribe(state: Subscription, now: Date): PreparedRequ
   requireDate(now);
   requireSubscription(state);
   if (state.ended) throw new TypeError(`the subscription already ended: ${state.ended}`);
-  const next = revise(state, { ...abandonPending(state), pending: { mode: "unsubscribe", requestedAt: now.toISOString() } });
+  const next = revise(state, { ...abandonPending(state), leaving: true, pending: { mode: "unsubscribe", requestedAt: now.toISOString() } });
   return { state: next, request: formRequest(next, { "hub.mode": "unsubscribe" }) };
 }
 
@@ -124,7 +125,7 @@ function redirectOf(result: Extract<FetchResult, { ok: true }>): HubResponseOutc
 }
 
 function givenUp(state: Subscription): HubResponseOutcome {
-  return { state: revise(state, abandonPending(state), ["pending"]), next: "failed" };
+  return { state: dropPending(state), next: "failed" };
 }
 
 /**
