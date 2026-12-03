@@ -29,6 +29,15 @@ Rules for the moments when an agent must wait for the owner. They protect money,
 - The owner's words: "go ahead" (2026-12-03), replying to a report that asked for "use the range" or publishing as it was.
 - Our reading (the owner may correct it): option A, for sibling packages of this repository only. Third-party versions stay exact.
 
+## The test tooling may include one weak-copyleft dependency
+
+### D-003: May the test tooling keep `lightningcss`, which is licensed MPL-2.0?
+- Asked: 2026-12-03 by the agent setting up the test tooling. Affects: D10 in the shared feed packages plan.
+- Why it matters: the plan allows only permissively licensed dependencies, and MPL-2.0 asks for changed files to be shared.
+- Options: A accept it as an exception; B refuse it and replace Vitest, which brings it in. Recommended: A, because it is used only in development and no published package includes it.
+- The owner's words: "accept the mpl-2.0." (2026-12-03).
+- Our reading (the owner may correct it): `lightningcss` may stay while it is a development dependency that no published package ships. Another non-permissive dependency still needs its own decision.
+
 ## Record each owner decision in this format
 
 ```markdown
