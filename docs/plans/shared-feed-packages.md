@@ -112,7 +112,7 @@ prepareSubscribe(previous: Subscription | null,
   options: { topic: string; hub: string; callbackBase: string; leaseSeconds?: number }, now: Date):
   { state: Subscription; request: OutboundRequest };       // save the state, then send
 prepareUnsubscribe(state: Subscription, now: Date): { state: Subscription; request: OutboundRequest };
-recordSubscribeResponse(latest: Subscription, sentRev: number, result: FetchResult, now: Date):
+recordSubscribeResponse(latest: Subscription, sentRev: number, result: FetchResult):
   { state: Subscription; next: "await" | "retry" | "failed"; redirect?: { url: string; permanent: boolean } };
 handleVerification(request: Request, state: Subscription | null, now: Date):
   { response: Response; state: Subscription | null;
