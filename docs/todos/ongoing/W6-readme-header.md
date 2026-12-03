@@ -22,7 +22,7 @@ The owner asked on 2026-12-03 to "update the repo with teh docs link and tags" a
 
 ## Scope
 
-**In scope:** two drawings of the logo and name, for light and dark pages; the root README's header and docs link.
+**In scope:** two drawings of the logo and name, for light and dark themes; the root README's header and docs link.
 
 **Out of scope:** the package READMEs and `package.json` fields, which reach npm only with a release.
 

@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-**[Read the docs](https://permpress.github.io/pubmahub/)** · [llms.txt](https://permpress.github.io/pubmahub/llms.txt)
+**[Read the docs](https://permpress.github.io/pubmahub/)** · [llms.txt, for language models](https://permpress.github.io/pubmahub/llms.txt)
 
 TypeScript packages for working with feeds (RSS, Atom, JSON Feed, and podcasts) and for push delivery through [WebSub](https://www.w3.org/TR/websub/). They target Node 24 and Cloudflare Workers.
 
