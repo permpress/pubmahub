@@ -159,8 +159,10 @@ export function codeBlock(source, language) {
 
 /** Radio buttons and style.css show one command at a time, so the choice works without a script. */
 function installChooser(commands) {
-  // Buttons with one name act as one choice, so each different command needs its own name.
-  const name = `manager-${headingId(commands[0][1])}`;
+  const [[, npmCommand]] = commands;
+  // Radios with one name act as one choice, so the name is made from the command, with headingId as
+  // the slug maker. This assumes that a page does not repeat an install command.
+  const name = `manager-${headingId(npmCommand)}`;
   const radios = commands.map(([manager], index) => {
     const checked = index === 0 ? " checked" : "";
     return `<label><input type="radio" name="${name}" value="${manager.toLowerCase()}"${checked}><span>${manager}</span></label>`;

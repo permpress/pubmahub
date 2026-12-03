@@ -263,19 +263,19 @@ for (const [what, source] of [
   ["two lines", "npm install a\nnpm test"],
   ["an option, which the managers may spell differently", "npm install --save-dev a"],
 ]) {
-  test(`a shell block with ${what} is shown as written`, () => {
+  test(`a shell block with ${what} gets no other managers' commands`, () => {
     assert.equal(managerCommands(source), undefined);
   });
 }
 
-test("an install block shows one command at a time, with npm chosen at first", () => {
+test("an install block holds a command for each manager, with npm chosen at first", () => {
   const html = renderMarkdown("```sh\nnpm install @a/b\n```", "x.md");
   assert.match(html, /<input type="radio" name="[\w-]+" value="npm" checked>/);
   assert.equal(html.match(/<pre /g).length, 3);
   assert.doesNotMatch(renderMarkdown("```sh\nmake ci\n```", "x.md"), /radio/);
 });
 
-test("two install choices on one page do not share their radio buttons", async () => {
+test("the install choices on one page do not share their radio buttons", async () => {
   const html = await read("packages.html");
   const names = [...html.matchAll(/name="(manager-[\w-]+)" value="npm"/g)].map(([, name]) => name);
   assert.equal(names.length, 3);

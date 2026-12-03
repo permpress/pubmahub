@@ -64,7 +64,7 @@ export function packagesPage(packages) {
     return `<h2 id="${folder}">${name}</h2>
 ${renderMarkdown(summary, file)}
 ${codeBlock(installCommand(sections.get(INTRO), file), "sh")}
-${whereItRuns(folder, packages.get(folder))}
+${whereItRuns(folder, { file, sections })}
 <p>Version ${version} · <a href="https://www.npmjs.com/package/${name}">npm</a> · <a href="${REPOSITORY_URL}/blob/main/${file}">README</a></p>
 <p>In the guide: ${chapterLinks}</p>`;
   });
@@ -75,9 +75,10 @@ ${whereItRuns(folder, packages.get(folder))}
 function whereItRuns(folder, readme) {
   const heading = "Where it runs";
   const section = requiredSection(readme, heading, "the packages page");
-  // The page puts the section under a package's own heading, so it takes a lower level and its own id.
-  const body = section.slice(section.indexOf("\n"));
-  return `<h3 id="${folder}-${headingId(heading)}">${heading}</h3>\n${renderMarkdown(body, readme.file)}`;
+  const textUnderHeading = section.slice(section.indexOf("\n"));
+  // The README's "##" line becomes an <h3> under the package's name, with the folder in its id because
+  // the page has this heading once for each package.
+  return `<h3 id="${folder}-${headingId(heading)}">${heading}</h3>\n${renderMarkdown(textUnderHeading, readme.file)}`;
 }
 
 /** `policy` is the sections of SECURITY.md. */
