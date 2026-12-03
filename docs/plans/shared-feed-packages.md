@@ -43,7 +43,7 @@ The owner approved them on 2026-12-03.
 - **D10. Allow only permissively licensed dependencies,** checked before each is added.
 - **D11. Publish publicly to npm under the MIT licence.**
 - **D12. Control what ships.** The workspace root is private. Each package lists its files and has its own README and licence. CI inspects the packed result: no tests, fixtures, or research.
-- **D13. A person approves every release.** CI stages a release with trusted publishing, and the owner approves it with a second factor. A published version cannot be reused.
+- **D13. A merged version raise is a release** (owner, 2026-12-03). CI publishes it through trusted publishing without approval. A published version cannot be reused. Each package's first version is published by the owner.
 - **D14. Follow the specification when subscribing.** Each subscription gets an unguessable callback. A secret goes only to an HTTPS hub. Polling continues, less often, while push is active. Renewals keep the callback, a deliberate departure from a SHOULD, so one record covers a renewal.
 - **D15. Leave rssCloud out of the first releases.** Its cost has not been researched.
 
@@ -171,9 +171,9 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | F9 | Signed delivery and renewal | F4b, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
 | F10 | Release `websub`; live check against a real hub or websub.rocks | F7, F9 | One signed delivery parsed, or the check marked pending |
 
-Releases (F3, F7, F10), the deployed probe, and live hub checks need the owner's typed yes in that session. F9 is likely to need splitting.
+The first release of a new package is the owner's to run. The deployed probe and live hub checks need the owner's typed yes in that session. F9 is likely to need splitting.
 
-The owner reported creating the `@pubmahub` organization on npm; it needs two-factor sign-in before F3. Each new package is first staged and approved by hand, then bound to trusted publishing.
+Each new package is first published by hand, then bound to trusted publishing.
 
 Fixtures are small synthetic files that reproduce faults seen in real feeds. Copying real feed text needs recorded permission.
 

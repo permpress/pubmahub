@@ -2,6 +2,7 @@
 
 - **Status:** Accepted (owner, 2026-12-03)
 - **Date:** 2026-12-03
+- **Amended:** 2026-12-03: releases no longer wait for approval; see [0005](0005-releases-publish-on-merge.md).
 - **Plan:** [shared-feed-packages](../plans/shared-feed-packages.md), section 3
 
 ## Context

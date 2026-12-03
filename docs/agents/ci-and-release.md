@@ -16,36 +16,47 @@
 - Dependabot weekly with a cooldown, and the same minimum release age in your package manager.
 - Every audit or licence ignore carries a reason and a review date.
 - Workflows that handle untrusted PR code use `pull_request_target` only to read, never to run PR code; pass PR fields through `env:`, never `${{ }}` inside `run:`.
-- Build with no secrets; deploy from `main` with the secrets.
+- Build with no secrets; publish from `main`.
 
 ## Releases
 
-`@pubmahub/safe-fetch` is on npm; nothing deploys. Every release needs the owner's yes. `make check-package` builds each publishable package, checks the packed files, and installs the tarball into an empty project.
+Merging a raised package version into `main` publishes it to npm without further approval (owner's decision, 2026-12-03). So raise a version only in a PR that means to release it: npm never accepts a version twice.
 
-### The first version of a package is staged by hand
+### CI publishes every later version
 
-npm's trusted publishing is configured in a package's settings, so the package must exist first. The owner needs npm 11.15.0 or later (`npm --version`) and must be signed in with two-factor authentication. Run `scripts/first-release.sh` from an up-to-date `main`; `DRY_RUN=1` stops before touching npm. It runs these steps, stopping if any command fails:
+The Release workflow runs when a package's `package.json` changes on `main`, and you can start it by hand. It publishes a version only if all three of these hold:
+
+- the version is a plain `x.y.z`;
+- it is above every version on npm;
+- the package and its build inputs match the commit that set it.
+
+If one fails, the workflow fails, and a new version raise fixes it.
+
+To retry a failed run, choose **Re-run all jobs**, which builds the same commit and skips published versions. The workflow cannot see a staged version, so approve or reject any staged version before it runs again.
+
+| Job | What it does |
+|---|---|
+| `detect` | Lists the versions npm lacks and applies the three conditions; later jobs run only if a version passes |
+| `verify` | Runs `make ci` |
+| `pack` | Builds from a fresh checkout, checks the packed files, and installs each tarball into an empty project |
+| `publish` | Publishes the checked tarball through npm's trusted publishing, with provenance; runs no repository code |
+
+Limit the GitHub environment `npm` to deployments from `main`. Without that limit, a branch could edit the workflow's own check away and publish.
+
+Each package needs a trusted publisher in its npm settings: repository `permpress/pubmahub`, workflow `release.yml`, environment `npm`, **allowed to run `npm publish`**. Require two-factor authentication and disallow tokens. npm expects a new trusted publisher's first publish within two days. Source: npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers) documentation, read 2026-12-03.
+
+### The owner publishes a package's first version by hand
+
+A trusted publisher is configured on an existing package, so the workflow skips a new name and warns. The owner needs npm 11.15.0 or later and two-factor authentication. From an up-to-date `main`, run:
 
 ```sh
-make ci &&
-node scripts/check-package.mjs --out release &&
-npm stage publish ./release/pubmahub-safe-fetch-0.1.0.tgz --access public
-npm stage list @pubmahub/safe-fetch      # find the stage id
-npm stage download <stage-id>            # inspect what will be published
-npm stage approve <stage-id>
+DRY_RUN=1 scripts/first-release.sh packages/<name>   # stops before touching npm
+scripts/first-release.sh packages/<name>
 ```
 
-A new version cannot be approved until npm's automated review finishes. If approval is refused for that reason, wait a few minutes and run only the approve command again.
+The script stages the version, downloads it for inspection, and approves it, asking before each public step. npm may refuse approval until its automated review finishes. In that case the version stays staged: wait, then run only the `npm stage approve` command the script prints.
 
-npm's web documentation says a new name can be staged, but the help bundled with npm 11.17.0 says the package must already exist. If staging the new name is refused, publish the same checked tarball with `npm publish <tarball> --access public`.
-
-Staging a new name publishes a public `0.0.0-stage` placeholder. A version staged from a laptop carries no provenance.
-
-Then, in the package's npm settings, add a trusted publisher (repository `permpress/pubmahub`, workflow `release.yml`, environment `npm`) that may only stage, and require two-factor authentication while disallowing tokens. npm expects the first publish through a new trusted publisher within two days.
-
-### Later versions are staged by CI
-
-Raise the version in a PR. After it merges, run the Release workflow on `main`. Inspect the staged version with `npm stage download <stage-id>`, then approve it. The job holding the publishing permission runs no repository code. Source: npm's [staged publishing](https://docs.npmjs.com/staged-publishing) and [trusted publishing](https://docs.npmjs.com/trusted-publishers) documentation, read 2026-12-03.
+A version published from a laptop carries no provenance.
 
 ## Toolchain
 

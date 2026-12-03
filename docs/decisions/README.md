@@ -14,3 +14,4 @@ One file per hard-to-reverse decision. Agents must not assume a decision that is
 | [0002](0002-feed-packages-live-in-one-pnpm-workspace.md) | Feed packages live here, in one pnpm workspace | Accepted | [shared-feed-packages](../plans/shared-feed-packages.md) |
 | [0003](0003-items-are-identified-within-a-feed.md) | Items are identified within a feed, with versioned fingerprints | Accepted | [shared-feed-packages](../plans/shared-feed-packages.md) |
 | [0004](0004-packages-are-public-on-npm.md) | Packages are published publicly on npm under @pubmahub | Accepted | [shared-feed-packages](../plans/shared-feed-packages.md) |
+| [0005](0005-releases-publish-on-merge.md) | A merged version raise publishes the package without approval | Accepted | [shared-feed-packages](../plans/shared-feed-packages.md) |
