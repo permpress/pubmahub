@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `F4b` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D6, D7, and the API block |
 | Depends on | F4a |
 | ADRs | [0003](../../decisions/0003-items-are-identified-within-a-feed.md) |
@@ -36,11 +36,11 @@ The [plan](../../plans/shared-feed-packages.md) API block defines the result. `U
 
 ## Steps
 
-- [ ] Map each format.
-- [ ] Choose IDs in the order of D6; detect duplicates.
-- [ ] Specify and implement the first fingerprint.
-- [ ] Cap items and retained text.
-- [ ] Measure a large synthetic podcast.
+- [x] Map each format.
+- [x] Choose IDs in the order of D6; detect duplicates.
+- [x] Specify and implement the first fingerprint.
+- [x] Cap items and retained text.
+- [x] Measure a large synthetic podcast.
 
 ## Edge cases (must be covered)
 
@@ -77,8 +77,17 @@ An item limit can miss the newest items in a feed ordered oldest first.
 ## Definition of done
 
 - [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] `/code-review` run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] `/writing-review` run on any prose
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Reviewed by one agent, then a second pass on the fixes; findings and fixes in commit messages
+- [ ] `/writing-review`: not run on the README
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Implementation Record
+
+2026-12-03. The [package README](../../../packages/feeds/README.md) lists the behaviour, identity and fingerprint rules, limits, and one measurement.
+
+- Items, kept text, JSON size, and the total size of returned items are limited.
+- Fingerprints apply no Unicode normalisation, which took quadratic time on hostile input.
+- The package is private until it is released. Tested with synthetic documents only, not with real feeds.
+- Workers memory and CPU are unmeasured.

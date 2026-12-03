@@ -78,7 +78,7 @@ export async function identify(drafts: Draft[]): Promise<{ items: Item[]; warnin
     if (group.length === 1) continue;
     const seen = new Set<string>();
     for (const item of seniority(group)) {
-      const everything = JSON.stringify({ ...item, id: undefined });
+      const everything = await sha256([JSON.stringify({ ...item, id: undefined })]);
       if (seen.has(everything)) dropped.add(item);
       else {
         if (seen.size > 0) {

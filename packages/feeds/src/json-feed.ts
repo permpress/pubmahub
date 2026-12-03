@@ -1,5 +1,6 @@
 // JSON Feed (https://jsonfeed.org). Every field is checked: the document is a stranger's.
 
+import { resultBudget, RESULT_WARNING } from "./budget.ts";
 import { MOST } from "./mapping.ts";
 import type { Author, Draft, Enclosure, FeedInfo } from "./types.ts";
 import { clean, isoDate, present, webAddress } from "./values.ts";
@@ -25,7 +26,8 @@ function authorsOf(source: Record_, base: string): Author[] {
 }
 
 /** A whole number too large to survive parsing would merge different items. */
-const unreadable = (id: unknown) => typeof id === "number" && Number.isInteger(id) && !Number.isSafeInteger(id);
+const unreadable = (id: unknown) =>
+  typeof id === "number" && (!Number.isFinite(id) || (Number.isInteger(id) && !Number.isSafeInteger(id)));
 
 function draft(item: Record_, base: string, feedAuthors: Author[]): Draft {
   const url = webAddress(string(item["url"]), base);
@@ -83,5 +85,15 @@ export function readJsonFeed(text: string, url: string, maxItems: number): Readi
   const warnings = total > maxItems ? [`only the first ${maxItems} items were read`] : [];
   if (items.some((item) => unreadable(item["id"]))) warnings.push("identifiers too large to read as numbers were ignored");
   const feedAuthors = authorsOf(document, url);
-  return { ok: true, feed, drafts: items.map((item) => draft(item, url, feedAuthors)), warnings };
+  const fits = resultBudget();
+  const drafts: Draft[] = [];
+  for (const item of items) {
+    const mapped = draft(item, url, feedAuthors);
+    if (!fits(mapped)) {
+      warnings.push(RESULT_WARNING);
+      break;
+    }
+    drafts.push(mapped);
+  }
+  return { ok: true, feed, drafts, warnings };
 }

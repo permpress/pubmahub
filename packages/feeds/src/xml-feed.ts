@@ -1,5 +1,6 @@
 // Reads an RSS or Atom document, keeping only one item's tree at a time.
 
+import { resultBudget, RESULT_WARNING } from "./budget.ts";
 import { atomEntry, atomFeed, RSS, rssFeed, rssItem } from "./mapping.ts";
 import { first, type Node } from "./tree.ts";
 import type { Draft, FeedInfo } from "./types.ts";
@@ -56,7 +57,16 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
     warnings.push("the feed holds more text than is kept; later content was left out");
     return "stop";
   };
-  const finishItem = (node: Node) => void drafts.push(kind === "atom" ? atomEntry(node, url) : rssItem(node, url));
+  const fits = resultBudget();
+  const finishItem = (node: Node): "stop" | undefined => {
+    const draft = kind === "atom" ? atomEntry(node, url) : rssItem(node, url);
+    if (!fits(draft)) {
+      warnings.push(RESULT_WARNING);
+      return "stop";
+    }
+    drafts.push(draft);
+    return undefined;
+  };
 
   try {
     const outcome = readXml(chunks, { baseUrl: url, maxDepth: MAX_DEPTH }, {
@@ -99,10 +109,10 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
       },
       close() {
         path.pop();
-        if (item && path.length === item.depth) {
-          finishItem(item.node);
-          item = undefined;
-        }
+        if (!item || path.length !== item.depth) return undefined;
+        const finished = item.node;
+        item = undefined;
+        return finishItem(finished);
       },
     });
     if (!root) return { ok: false, error: "not a feed: there is no root element" };
@@ -118,7 +128,10 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
     const { info, authors } = atomFeed(root);
     // Entries without their own authors take the feed's, wherever the feed names them.
     const credited = drafts.map((draft) => (draft.authors.length ? draft : { ...draft, authors }));
-    return { ok: true, feed: info, drafts: credited, warnings };
+    const fitsCredited = resultBudget();
+    const over = credited.findIndex((draft) => !fitsCredited(draft));
+    if (over >= 0) warnings.push(RESULT_WARNING);
+    return { ok: true, feed: info, drafts: over < 0 ? credited : credited.slice(0, over), warnings };
   }
   const details = channel ?? root;
   const format = formatOf(kind!, root.element, details.element.ns);

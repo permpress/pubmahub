@@ -44,6 +44,7 @@ Dates are returned as ISO 8601. A date that cannot be read is left out.
 | Text and markup kept from XML | 8 million characters |
 | XML nesting | 100 elements |
 | JSON Feed size | 5 million bytes |
+| All items together | 16 million characters as JSON; later items are left out with a warning |
 | Per item | 20 authors and 100 enclosures; 20 hubs per feed |
 
 Pass bytes you have already capped, for example with `@pubmahub/safe-fetch`. In a feed ordered oldest first, the item limit leaves out the newest items.

@@ -282,4 +282,23 @@ describe("hostile input", () => {
     expect(result.feed).toMatchObject({ format: "rss0.9", title: "n" });
     expect(result.items).toHaveLength(1);
   });
+
+  test("does not merge items whose identifiers overflow", async () => {
+    const result = await parse('{"version":"https://jsonfeed.org/version/1.1","items":[{"id":1e400,"title":"a"},{"id":2e400,"title":"a b"}]}');
+    expect(result.items.map((item) => item.idSource)).toEqual(["hash", "hash"]);
+  });
+
+  const long = `https://example.com/${"a".repeat(7900)}`;
+  const numbered = (make: (i: number) => string) => Array.from({ length: 500 }, (_, i) => make(i)).join("");
+
+  test.each<[string, () => string]>([
+    ["JSON authors repeated into every item", () => `{"version":"https://jsonfeed.org/version/1.1","authors":${JSON.stringify(Array(20).fill({ url: long }))},"items":[${Array.from({ length: 500 }, (_, i) => `{"id":"${i}"}`).join()}]}`],
+    ["Atom authors inherited by every entry", () => atom(`${`<author><uri>${long}</uri></author>`.repeat(20)}${numbered((i) => `<entry><id>${i}</id></entry>`)}`)],
+    ["a long base resolved into many enclosures", () => rss(numbered((i) => `<item xml:base="https://example.com/${"b".repeat(1900)}/"><guid>${i}</guid>${Array.from({ length: 100 }, (_, n) => `<enclosure url="k${n}"/>`).join("")}</item>`))],
+  ])("bounds what comes of %s", async (_name, build) => {
+    const result = await parse(build());
+    expect(JSON.stringify(result.items).length).toBeLessThan(17_000_000);
+    expect(result.items.length).toBeLessThan(500);
+    expect(result.warnings.some((w) => w.includes("larger than a result"))).toBe(true);
+  });
 });
