@@ -1,6 +1,6 @@
 {
   "name": "@pubmahub/websub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Subscribe to WebSub hubs, answer their checks, and receive signed deliveries. For Node and Cloudflare Workers.",
   "keywords": [
     "websub",

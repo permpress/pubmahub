@@ -58,7 +58,7 @@ DRY_RUN=1 scripts/first-release.sh packages/<name>   # stops before touching npm
 scripts/first-release.sh packages/<name>
 ```
 
-The script stages the version, downloads it for inspection, and approves it, asking before each public step. npm may refuse approval until its automated review finishes. In that case the version stays staged: wait, then run only the `npm stage approve` command the script prints.
+The script stages the version, downloads it for inspection, and approves it, asking before each public step. If any step after staging fails, the version stays staged, so do not run the script again: find the full id with `npm stage list <name>` and approve it. npm may refuse approval until its automated review finishes; wait, then approve.
 
 A version published from a laptop carries no provenance.
 

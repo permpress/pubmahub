@@ -54,10 +54,19 @@ if ! npm stage publish "$tarball" --access public; then
   exit 1
 fi
 
-npm stage list "$name"
-read -r -p "Stage id from the list above: " stage
-[ -n "$stage" ] || die "no stage id"
-(cd "$out" && npm stage download "$stage")
+resume() { # the version is staged now: running this script again would try to stage it twice
+  echo
+  echo "$1 The version stays staged, so do not run this script again. Find the full id,"
+  echo "and approve it:"
+  echo "  npm stage list $name"
+  echo "  npm stage approve <stage-id>"
+  exit 1
+}
+
+npm stage list "$name" || resume "Listing failed."
+read -r -p "Stage id from the list above, in full: " stage
+[ -n "$stage" ] || resume "No id was given."
+(cd "$out" && npm stage download "$stage") || resume "The download failed."
 echo "Inspect the downloaded copy in $out before approving."
 confirm "Approve it and make it public?" "approve"
 if ! npm stage approve "$stage"; then
