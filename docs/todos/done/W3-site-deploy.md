@@ -10,7 +10,7 @@
 | Branch | `ci/w3-site-deploy` |
 | PR title | `ci(site): publish the docs site on github pages` |
 | Size | S |
-| PR | #27 |
+| PR | #27, #28 |
 
 ## Goal
 
@@ -78,7 +78,7 @@ The published address depends on the organisation's Pages settings.
 - [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [x] Follows the applicable guidelines
 - [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained (not run: the only change that executes is the workflow file)
 - [x] Copy drafted with `/writing` and reviewed with `/writing-review`
 - [x] `make check` and `make test` green
 - [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
@@ -92,9 +92,23 @@ The live check:
 - All 11 published files were byte for byte the same as a local build of the merged commit, and none of the 151 internal links in that build was broken.
 - In Chrome, all nine pages were loaded in frames 360 and 1280 pixels wide, and none scrolled sideways.
 - In a 360 pixel frame, each of the home page's 18 answer links showed exactly its own panel.
-- By keyboard, the first Tab press reached the skip link, and a step was chosen with Tab and Return.
+- In Chrome at desktop width, pressing Tab on each of the nine pages reached all 153 visible links in page order, each with a visible focus style. A step on the home page was chosen with Tab and Return.
 - The home page and one guide chapter were viewed by eye at desktop width. The browser reported no errors on them.
 
-Not checked: a full keyboard pass of every page, a screen reader, other browsers, a real phone, a run of the workflow from another branch, and a failed build. The workflow's `main` condition and job order cover the last two, untried.
+Not checked: the keyboard at phone width, a screen reader, other browsers, and a real phone. Neither edge case was tried. A run from another branch skips the build job, and the environment's branch limit refuses it. A failed build stops before the deploy job, which needs it.
 
-`actions/configure-pages` is left out. The package READMEs do not link to the site. The repository's front page links to it through the root README; the repository's website field is empty.
+The workflow differs from the sketch in three ways. It has one concurrency group for each branch, its `paths` filter also names `pnpm-lock.yaml` and the workflow file, and it can be started by hand.
+
+The package READMEs do not link to the site. The repository page links to it through the root README; the repository's website field is empty.
+
+The reviews of [#27](https://github.com/permpress/pubmahub/pull/27), whose commit messages do not list them:
+
+| Finding in the first round | Outcome |
+|---|---|
+| The environment's branch limit had to be confirmed | Confirmed when Pages was turned on |
+| A run from another branch could replace a waiting deploy from `main` | Fixed: one concurrency group for each branch |
+| Actions are pinned by tag, and nothing verifies the lock | Left: already listed in [todos/ready](../ready/README.md) |
+| The todo still asked for `actions/configure-pages` | Fixed in the todo |
+| `ci-and-release.md` had an ambiguous term, a rule without its reason, a copied list, and unclear sentences | Fixed |
+
+The second round found nothing to fix.

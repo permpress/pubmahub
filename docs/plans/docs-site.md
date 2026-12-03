@@ -1,6 +1,6 @@
 # Publish a docs site for the packages on GitHub Pages
 
-- **Status:** Done (published 2026-12-03; limits of the check in W3's record)
+- **Status:** Done (published 2026-12-03; limits of the check in [W3's record](../todos/done/W3-site-deploy.md#implementation-record))
 - **Date:** 2026-12-03
 - **Baseline:** `main` at `21e19cd`, inspected 2026-12-03
 - **Asked for by:** the owner
