@@ -15,16 +15,16 @@ test("names the tarball as npm does", () => {
 });
 
 test("publishes a version npm does not have", () => {
-  assert.deepEqual(decide(["1.1.0"]), { release: ["scope-thing-1.2.0.tgz"], byHand: [], refused: [] });
+  assert.deepEqual(decide(["1.1.0"]), { release: ["scope-thing-1.2.0.tgz"], byHand: [], refused: [], waiting: [] });
 });
 
 test("leaves a published version alone, whatever changed since", () => {
-  assert.deepEqual(decide(["1.1.0", "1.2.0"], "1.2.0", () => true), { release: [], byHand: [], refused: [] });
+  assert.deepEqual(decide(["1.1.0", "1.2.0"], "1.2.0", () => true), { release: [], byHand: [], refused: [], waiting: [] });
 });
 
 for (const versions of [null, [], ["0.0.0-stage"]]) {
   test(`leaves the first release to the owner when npm lists ${JSON.stringify(versions)}`, () => {
-    assert.deepEqual(decide(versions), { release: [], byHand: ["@scope/thing"], refused: [] });
+    assert.deepEqual(decide(versions), { release: [], byHand: ["@scope/thing"], refused: [], waiting: [] });
   });
 }
 
@@ -37,6 +37,17 @@ for (const [why, versions, version, changed, expected] of [
     const result = decide(versions, version, changed);
     assert.deepEqual(result.release, []);
     assert.match(result.refused[0], expected);
+  });
+}
+
+for (const [onNpm, expected] of [[["1.0.0"], { release: ["scope-user-2.0.0.tgz"], waiting: [] }], [["0.9.0"], { release: ["scope-base-1.0.0.tgz"], waiting: ["@scope/user"] }]]) {
+  test(`with a dependency npm lists as ${onNpm}, releases ${expected.release}`, () => {
+    const manifests = [
+      { name: "@scope/base", version: "1.0.0" },
+      { name: "@scope/user", version: "2.0.0", dependencies: { "@scope/base": "workspace:*" } },
+    ];
+    const result = pending(manifests, { "@scope/base": onNpm, "@scope/user": ["1.0.0"] }, same);
+    assert.deepEqual({ release: result.release, waiting: result.waiting }, expected);
   });
 }
 

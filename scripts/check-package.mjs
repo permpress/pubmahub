@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds and packs each publishable package, checks what would ship, then installs the
-// tarball into an empty project and uses it. No network is needed.
+// tarballs together into an empty project and uses them. Third-party dependencies may be
+// fetched from npm.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -10,7 +11,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 // `portable` names the exports that must run where Node modules do not exist.
-export const PACKAGES = [{ directory: "packages/safe-fetch", portable: [".", "./workers"] }];
+// A package comes after those it depends on, so that they are built first.
+export const PACKAGES = [
+  { directory: "packages/safe-fetch", portable: [".", "./workers"] },
+  { directory: "packages/feeds", portable: [".", "./untrusted"] },
+];
 const REQUIRED = ["LICENSE", "README.md", "package.json"];
 const BUILT = /^dist\/[\w.-]+(\/[\w.-]+)*\.(js|d\.ts)$/;
 const NOT_BUILT = /(^|\/)(test|tests|fixtures|__tests__)\/|\.(test|spec)\./;
@@ -53,28 +58,31 @@ export function nodeImports(entry, read) {
 
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 
-/** Builds and packs into `destination`, and returns the tarball path and the problems found. */
+/** Builds and packs into `destination`, and returns the packed manifest, tarball, and problems. */
 export function checkPackage({ directory, portable }, destination) {
   const cwd = join(ROOT, directory);
   run(process.execPath, [join(ROOT, "scripts/build-package.mjs")], cwd);
-  const manifest = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
-  const [packed] = Object.values(JSON.parse(run("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", destination], cwd)));
+  // pnpm, unlike npm, writes the version of a workspace dependency into the packed manifest.
+  const packed = JSON.parse(run("pnpm", ["pack", "--json", "--pack-destination", destination], cwd));
+  const tarball = join(destination, basename(packed.filename));
+  const manifest = JSON.parse(run("tar", ["-xOzf", tarball, "package/package.json"], cwd));
   const problems = checkFiles(manifest, packed.files.map((file) => file.path));
   if (problems.length === 0) {
     for (const name of portable) {
       problems.push(...nodeImports(manifest.exports[name].default, (file) => readFileSync(join(cwd, file), "utf8")));
     }
   }
-  return { manifest, tarball: join(destination, basename(packed.filename)), problems };
+  return { manifest, tarball, problems };
 }
 
-/** Installs the tarball into an empty project, imports every export, and type-checks a use of it. */
-function consume(manifest, tarball, work) {
+/** Installs the tarballs into an empty project, imports every export, and type-checks that use. */
+function consume(packages, work) {
   const project = join(work, "consumer");
   mkdirSync(project);
   writeFileSync(join(project, "package.json"), JSON.stringify({ name: "consumer", private: true, type: "module" }));
-  run("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", tarball], project);
-  const names = Object.keys(manifest.exports).map((key) => manifest.name + key.slice(1));
+  const tarballs = packages.map(({ tarball }) => tarball);
+  run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs], project);
+  const names = packages.flatMap(({ manifest }) => Object.keys(manifest.exports).map((key) => manifest.name + key.slice(1)));
   const imports = names.map((name, i) => `import * as m${i} from "${name}";`).join("\n");
   writeFileSync(join(project, "use.ts"), `${imports}\nconsole.log(${names.map((_, i) => `Object.keys(m${i}).length`).join(", ")});\n`);
   const require = createRequire(import.meta.url);
@@ -92,13 +100,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const work = mkdtempSync(join(tmpdir(), "check-package-"));
   let failed = false;
   try {
-    for (const target of PACKAGES) {
-      const { manifest, tarball, problems } = checkPackage(target, work);
-      if (problems.length === 0) consume(manifest, tarball, work);
+    const packages = PACKAGES.map((target) => ({ target, ...checkPackage(target, work) }));
+    for (const { target, problems } of packages) {
       for (const problem of problems) console.error(`${target.directory}: ${problem}`);
-      if (problems.length > 0) failed = true;
-      else {
-        // Only a tarball that passed every check reaches the output directory.
+      failed ||= problems.length > 0;
+    }
+    if (!failed) {
+      consume(packages, work);
+      for (const { manifest, tarball } of packages) {
+        // Only tarballs that passed every check reach the output directory.
         if (out) copyFileSync(tarball, join(out, basename(tarball)));
         console.log(`package: ok (${manifest.name}@${manifest.version})`);
       }

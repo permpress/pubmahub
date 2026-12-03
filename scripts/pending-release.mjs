@@ -29,14 +29,25 @@ function refusal({ version }, versions, changed) {
   return undefined;
 }
 
+/** The packages of this repository that `manifest` needs. */
+function workspaceDependencies({ dependencies = {} }) {
+  return Object.keys(dependencies).filter((name) => dependencies[name].startsWith("workspace:"));
+}
+
 /**
  * `published` maps a package name to its versions on npm, or null when npm does not know it.
- * `changedSinceRaise` says whether a package changed after its version was set.
+ * `changedSinceRaise` says whether a package changed after its version was set. A package
+ * waits while npm lacks the version of a workspace dependency it would ask for.
  */
 export function pending(manifests, published, changedSinceRaise) {
   const release = [];
   const byHand = [];
   const refused = [];
+  const waiting = [];
+  const isOnNpm = (name) => {
+    const version = manifests.find((manifest) => manifest.name === name)?.version;
+    return (published[name] ?? []).includes(version);
+  };
   for (const manifest of manifests) {
     const { name, version } = manifest;
     const versions = (published[name] ?? []).filter((other) => other !== PLACEHOLDER);
@@ -45,10 +56,11 @@ export function pending(manifests, published, changedSinceRaise) {
     else if (!versions.includes(version)) {
       const reason = refusal(manifest, versions, changedSinceRaise(manifest));
       if (reason) refused.push(`${name}: ${reason}`);
+      else if (!workspaceDependencies(manifest).every(isOnNpm)) waiting.push(name);
       else release.push(tarballName(manifest));
     }
   }
-  return { release, byHand, refused };
+  return { release, byHand, refused, waiting };
 }
 
 /** Files outside a package that decide what its build produces. */
@@ -82,7 +94,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   });
   const published = Object.fromEntries(await Promise.all(manifests.map(async ({ name }) => [name, await versionsOf(name)])));
   const changed = ({ name, version }) => changedSince(root, directories.get(name), version);
-  const { release, byHand, refused } = pending(manifests, published, changed);
+  const { release, byHand, refused, waiting } = pending(manifests, published, changed);
+  for (const name of waiting) console.log(`::warning::${name} waits for a dependency to reach npm; then re-run all jobs`);
   for (const name of byHand) console.log(`::warning::${name} is not on npm; publish its first version with scripts/first-release.sh`);
   for (const reason of refused) console.log(`::error::${reason}`);
   if (refused.length > 0) process.exit(1);
