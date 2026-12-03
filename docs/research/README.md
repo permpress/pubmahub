@@ -15,6 +15,7 @@ Add each topic below in the same PR.
 
 | Topic | Summary |
 |---|---|
+| [feed-parsers](feed-parsers/README.md) | Which parser to build feeds on (not fact-checked) |
 
 ## Cite, date, and say what was not verified
 

@@ -25,7 +25,7 @@ Review agents read these on 2026-12-03. Nothing was run.
 | [GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) | Installing needs a token, even for public packages |
 | [npm trusted publishing](https://docs.npmjs.com/trusted-publishers) and [provenance](https://docs.npmjs.com/generating-provenance-statements) | Publishing from CI needs no stored token; provenance needs a public repository |
 
-Feed parsing libraries are not yet surveyed; F4 does that before writing a parser.
+The [parser survey](../research/feed-parsers/README.md) recommends htmlparser2 as a tokenizer, with our own feed mapping.
 
 ## 3. Decisions
 
@@ -37,7 +37,7 @@ The owner approved them on 2026-12-03.
 - **D4. Assume work repeats and arrives out of order.** State carries a revision, and a caller saves only if it is unchanged. A caller saves items before poll state, so a crash cannot hide them behind a 304.
 - **D5. Guard the network, and state the limit.** Check scheme, port, hostname, address literals, and resolved addresses on every redirect hop. The Node transport connects only to a checked address. On Workers, require `global_fetch_strictly_public`, treat lookups as advisory, and probe a deployed Worker. Assume DNS rebinding remains possible there until shown otherwise. The [package README](../../packages/safe-fetch/README.md) lists the rules as built.
 - **D6. Identify items within one feed.** Prefer RSS `guid`, Atom or JSON `id`, or RSS 1.0 `rdf:about`; then enclosure address, item address, or a hash of title, date, and content. Record which field was used. Detect duplicate IDs and warn.
-- **D7. Version fingerprints.** An item carries one per supported algorithm, so a caller can match old rows while an algorithm changes. F4 specifies the fields and normalisation.
+- **D7. Version fingerprints.** An item carries one per supported algorithm, so a caller can match old rows while an algorithm changes. The parser todos specify the fields and normalisation.
 - **D8. The caller sanitises HTML.** The packages return published HTML wrapped in an `UntrustedHtml` object, with a base address per item. A wrapper cannot be mistaken for a safe string.
 - **D9. Parse XML without custom entities.** Decode the predefined and numeric references, tolerate a plain document type line, and cap nesting depth.
 - **D10. Allow only permissively licensed dependencies,** checked before each is added.
@@ -162,15 +162,16 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | [F1](../todos/done/F1-pnpm-workspace.md) (done) | pnpm workspace on Node 24; tests on Node and in a Workers runtime | None | A package passes in both |
 | [F2](../todos/done/F2-safe-fetch.md) (done; probe pending) | `safe-fetch` with both transports (D5) | F1 | Tests for private targets, redirects, binary byte cap, and time; a deployed probe records what Workers reaches |
 | [F3](../todos/ongoing/F3-release-safe-fetch.md) | First release: `safe-fetch` alone (D11 to D13) | F2 | It installs from npm; the packed files are checked |
-| F4 | Survey parsers; `parseFeed`, identity, encodings, XML (D6, D7, D9) | F1 | Fixtures for each format, broken feeds, entity attacks, and large podcasts within Workers limits |
-| F6 | `discoverFeeds` and `discoverHubs` | F2, F4 | Headers take precedence over links in the document |
-| F5 | `pollFeed` | F2, F4, F6 | Validators, redirects, `Retry-After`, backoff; applying a result twice or late is safe |
+| [F4a](../todos/ready/F4a-read-feed-xml.md) | Read feed XML safely: encodings, tokenizer, entity and depth rules (D9) | F1 | Legacy encodings, entity attacks, deep and cut-off documents |
+| [F4b](../todos/ready/F4b-parse-feeds.md) | `parseFeed` for RSS, Atom, and JSON Feed, with identity (D6, D7) | F4a | Fixtures for each format, broken feeds, and large podcasts |
+| F6 | `discoverFeeds` and `discoverHubs` | F2, F4b | Headers take precedence over links in the document |
+| F5 | `pollFeed` | F2, F4b, F6 | Validators, redirects, `Retry-After`, backoff; applying a result twice or late is safe |
 | F7 | Release `feeds`; trial in a real application | F3, F5, F6 | An application polls a feed with the installed packages |
 | F8 | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |
-| F9 | Signed delivery and renewal | F4, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
+| F9 | Signed delivery and renewal | F4b, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
 | F10 | Release `websub`; live check against a real hub or websub.rocks | F7, F9 | One signed delivery parsed, or the check marked pending |
 
-Releases (F3, F7, F10), the deployed probe, and live hub checks need the owner's typed yes in that session. F4 and F9 are likely to need splitting.
+Releases (F3, F7, F10), the deployed probe, and live hub checks need the owner's typed yes in that session. F9 is likely to need splitting.
 
 The owner reported creating the `@pubmahub` organization on npm; it needs two-factor sign-in before F3. Each new package is first staged and approved by hand, then bound to trusted publishing.
 
@@ -187,10 +188,10 @@ Fixtures are small synthetic files that reproduce faults seen in real feeds. Cop
 | Limit, paid Workers plan | What it means for the packages |
 |---|---|
 | 128 MB memory per isolate, shared by concurrent requests | Size and item caps stay well below it |
-| 30 s default CPU for cron and queue work | F4 measures large podcast feeds |
+| 30 s default CPU for cron and queue work | F4b measures large podcast feeds |
 | 6 connections waiting for response headers at once | Discovery and polling cannot assume wide parallel fetching |
 | 128 KB per queue message; delivery repeats and is unordered | D4 |
 | 2 MB per D1 row | The caller may need to store item HTML elsewhere |
 
-- **Encodings.** Pin a compatibility date and test older encodings, including large Asian-language feeds. F4 specifies which of byte order mark, header, and XML declaration wins.
+- **Encodings.** Pin a compatibility date and test older encodings, including large Asian-language feeds. The parser todos specify which of byte order mark, header, and XML declaration wins.
 - **Unverified requirements.** Confirm each WebSub requirement against the Recommendation while writing F8 and F9.
