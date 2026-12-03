@@ -51,7 +51,9 @@ The transport resolves the host, refuses it if any address is not public, and le
 - looks each name up through Cloudflare's DNS-over-HTTPS service first, and refuses private answers;
 - does not fetch if that lookup fails.
 
-The lookup is advisory: `fetch` may receive a different answer. We found no documented guarantee that Workers `fetch` cannot reach private addresses, and no deployed Worker has been probed yet. **Assume DNS rebinding is possible**, and do not give such a Worker access to private networks.
+The lookup is advisory: `fetch` may receive a different answer. We found no documented guarantee that Workers `fetch` cannot reach private addresses.
+
+One probe of a deployed Worker with the flag, in December 2026, found that plain `fetch` was refused for four private IP addresses and did not reach four names resolving to private ones. The probe did not try a name whose answer changes between lookups. **So assume DNS rebinding is possible**, and do not give such a Worker access to private networks.
 
 Each hop to a named host costs two extra subrequests, and sends the name to the resolver.
 

@@ -89,4 +89,4 @@ DNS rebinding on Workers is assumed possible until the probe shows otherwise.
 
 - Review found that the Workers runtime passes `deflate` and `zstd` through still encoded. The transport now asks only for encodings the runtime decodes and fails on others, tested against the runtime's real fetch.
 - Node pinning is tested through an injected socket opener, not against real DNS or TLS.
-- **Pending:** the deployed Workers probe. It needs the owner's typed yes, and until it runs, DNS rebinding is assumed possible there.
+- **Run later:** the deployed Workers probe, on 2026-12-03 with [F10](F10-release-websub.md). At the time of this record it was pending: It needs the owner's typed yes, and until it runs, DNS rebinding is assumed possible there.

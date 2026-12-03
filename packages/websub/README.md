@@ -8,6 +8,8 @@ npm install @pubmahub/websub @pubmahub/safe-fetch
 
 The requests it prepares are sent with `safeFetch` from `@pubmahub/safe-fetch`.
 
+In December 2026 a deployed Worker subscribed at `pubsubhubbub.appspot.com`, received a delivery signed with SHA-1, and unsubscribed. No other hub has been tried.
+
 ## Subscribe
 
 ```ts

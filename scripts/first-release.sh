@@ -54,18 +54,27 @@ if ! npm stage publish "$tarball" --access public; then
   exit 1
 fi
 
-npm stage list "$name"
-read -r -p "Stage id from the list above: " stage
-[ -n "$stage" ] || die "no stage id"
-(cd "$out" && npm stage download "$stage")
-echo "Inspect the downloaded copy in $out before approving."
-confirm "Approve it and make it public?" "approve"
-if ! npm stage approve "$stage"; then
+resume() { # the version is staged now: running this script again would try to stage it twice
   echo
-  echo "Approval failed; read the error above. The version stays staged, so do not run this"
-  echo "script again. If npm's automated review has not finished, wait a few minutes, then:"
-  echo "  npm stage approve $stage"
+  echo "$1 The version stays staged, so do not run this script again. Find the full id,"
+  echo "inspect the staged copy, and approve it:"
+  echo "  npm stage list $name"
+  echo "  npm stage download <stage-id>"
+  echo "  npm stage approve <stage-id>"
   exit 1
+}
+
+npm stage list "$name" || resume "Listing failed."
+read -r -p "Stage id from the list above, in full: " stage || resume "No id was read."
+[ -n "$stage" ] || resume "No id was given."
+(cd "$out" && npm stage download "$stage") || resume "The download failed."
+echo "Inspect the downloaded copy in $out before approving."
+read -r -p "Approve it and make it public? Type 'approve' to continue: " answer || answer=""
+[ "$answer" = "approve" ] || resume "Not approved."
+if ! npm stage approve "$stage"; then
+  echo "Approval failed; read the error above. If npm's automated review has not finished,"
+  echo "wait a few minutes."
+  resume "Approval failed."
 fi
 
 cat <<NEXT
