@@ -40,7 +40,7 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
 - [x] Add the workflow with `actions/upload-pages-artifact` and `actions/deploy-pages`, then run `gh actions-lock`. `actions/configure-pages` is left out: the site's links are relative, so the build needs nothing it reports.
 - [x] Build with a read-only token. Give only the deploy job `pages: write` and `id-token: write`, in the `github-pages` environment.
 - [x] Run it on pushes to `main` with a `paths` filter that matches the goal.
-- [x] Serialize deploys: one concurrency group with `cancel-in-progress: false`.
+- [x] Serialize deploys: one concurrency group for each branch, with `cancel-in-progress: false`.
 - [x] Turn on GitHub Pages with Actions as its source, and limit the environment to `main`. D-004 records the owner's yes to turning Pages on.
 - [x] After the first deploy, load every published page.
 
@@ -77,8 +77,8 @@ The published address depends on the organisation's Pages settings.
 
 - [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [x] Follows the applicable guidelines
-- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained (not run: the only change that executes is the workflow file)
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages (#27's findings are listed in the Implementation Record instead)
+- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained (not run on #27, whose only executable change is the workflow file)
 - [x] Copy drafted with `/writing` and reviewed with `/writing-review`
 - [x] `make check` and `make test` green
 - [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
