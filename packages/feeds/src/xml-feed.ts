@@ -14,7 +14,7 @@ const ELEMENT_COST = 64;
 type Kind = "rss" | "rdf" | "atom";
 
 export type Reading =
-  | { ok: true; feed: FeedInfo; drafts: Draft[]; warnings: string[] }
+  | { ok: true; feed: FeedInfo; drafts: Draft[]; warnings: string[]; readToEnd: boolean }
   | { ok: false; error: string };
 
 /**
@@ -49,6 +49,7 @@ function isItem(kind: Kind, element: XmlElement, depth: number): boolean {
 export function readFeedXml(chunks: Iterable<string>, url: string, itemLimit: ItemLimit): Reading {
   const drafts: Draft[] = [];
   const warnings: string[] = [];
+  let readToEnd = true;
   /** The open elements; a node is undefined where nothing is kept. */
   const path: (Node | undefined)[] = [];
   let kind: Kind | undefined;
@@ -127,11 +128,13 @@ export function readFeedXml(chunks: Iterable<string>, url: string, itemLimit: It
     });
     if (!root) return { ok: false, error: "not a feed: there is no root element" };
     warnings.push(...outcome.warnings.map((warning) => `damaged: ${warning}`));
+    readToEnd = !outcome.stopped;
   } catch (error) {
     if (!(error instanceof NotAFeed || error instanceof XmlError)) throw error;
     // When only the feed's details are itemLimit, what was read before the fault still counts.
     if (itemLimit !== "skip" || !root) return { ok: false, error: error.message };
     warnings.push(`damaged: ${error.message}`);
+    readToEnd = false;
   }
 
   if (kind === "atom") {
@@ -141,9 +144,9 @@ export function readFeedXml(chunks: Iterable<string>, url: string, itemLimit: It
     const fitsCredited = resultBudget();
     const over = credited.findIndex((draft) => !fitsCredited(draft));
     if (over >= 0) warnings.push(RESULT_WARNING);
-    return { ok: true, feed: info, drafts: over < 0 ? credited : credited.slice(0, over), warnings };
+    return { ok: true, feed: info, drafts: over < 0 ? credited : credited.slice(0, over), warnings, readToEnd };
   }
   const details = channel ?? root;
   const format = formatOf(kind!, root.element, details.element.ns);
-  return { ok: true, feed: rssFeed(format, details, kind === "rdf" ? first(root, RSS, "image") : undefined), drafts, warnings };
+  return { ok: true, feed: rssFeed(format, details, kind === "rdf" ? first(root, RSS, "image") : undefined), drafts, warnings, readToEnd };
 }

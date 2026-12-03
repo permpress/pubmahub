@@ -1,6 +1,6 @@
 # @pubmahub/feeds
 
-Parses RSS 0.9x, 1.0, and 2.0, Atom, and JSON Feed, podcasts included, on Node 24 and Cloudflare Workers. It also finds the feeds a page links to and the WebSub hubs a publisher names. It is not yet published, and polling is planned.
+Parses RSS 0.9x, 1.0, and 2.0, Atom, and JSON Feed, podcasts included, on Node 24 and Cloudflare Workers. It also finds the feeds a page links to and the WebSub hubs a publisher names. It polls a feed politely. It is not yet published.
 
 ```ts
 import { parseFeed } from "@pubmahub/feeds";
@@ -36,6 +36,34 @@ Both functions read pages within these limits:
 - UTF-8, unless the headers or a byte order mark say otherwise.
 
 Neither guesses common paths such as `/feed`.
+
+## Poll a feed
+
+```ts
+import { newPollState, pollFeed } from "@pubmahub/feeds";
+
+const state = (await load(url)) ?? newPollState(url, new Date());
+const result = await pollFeed(state, net, new Date()); // net as for safeFetch
+if (result.outcome === "updated") await saveItems(result.items);
+await saveState(result.state, { onlyIfRevisionIs: state.rev });
+```
+
+`load`, `saveItems`, and `saveState` stand for your own storage. The state is plain JSON, and `pollFeed` neither schedules nor stores anything.
+
+**Save the items before the state.** Otherwise a crash between the two hides those items behind the next 304. Save the state only over the revision it came from, so that repeated or late work cannot undo newer work.
+
+| `outcome` | Meaning | Next wait |
+|---|---|---|
+| `updated` | New content: `feed`, `items`, and the hubs in `discovery` | The interval |
+| `unchanged` | A 304, or the same body as before | The interval |
+| `failed` | No usable answer; see `error` | Doubles with each failure, up to a day |
+| `rate-limited` | A 429, or a 503 that says when to return | The longer of the backoff and `Retry-After`, up to seven days |
+| `blocked` | The address was refused | As for `failed` |
+| `gone` | A 410: stop polling | Seven days |
+
+The interval is one hour unless you pass `intervalMs`. `nextPollAt` in the state is advice: `pollFeed` fetches whenever you call it. `movedPermanentlyTo` is set when every redirect was a 301 or 308; the state keeps the old address until you change it.
+
+A new body has the same items as before more often than you might expect. Compare their identifiers with what you stored.
 
 ## Treat everything as untrusted
 

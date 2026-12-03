@@ -93,12 +93,11 @@ discoverHubs(input: { bytes: Uint8Array; headers: Headers; url: string }):
 interface PollState { v: 1; rev: number; url: string; etag?: string; lastModified?: string;
   bodyHash?: string; failures: number; nextPollAt: string }
 newPollState(url: string, now: Date): PollState;
-pollFeed(state: PollState, net: Net, now: Date, options?: { maxItems?: number }): Promise<{
-  outcome: "updated" | "unchanged" | "failed" | "rate-limited" | "gone" | "blocked";
-  feed?: FeedInfo; items?: Item[]; warnings: string[]; error?: string;
-  discovery?: { self?: string; hubs: string[]; source: "header" | "document" | "none" };
-  state: PollState; movedPermanentlyTo?: string;           // only when every hop was permanent
-}>;
+pollFeed(state: PollState, net: Net, now: Date, options?: { maxItems?: number; intervalMs?: number }): Promise<
+  { state: PollState; warnings: string[]; movedPermanentlyTo?: string } & (    // only when every hop was permanent
+  | { outcome: "updated"; feed: FeedInfo; items: Item[]; discovery: HubDiscovery }
+  | { outcome: "unchanged" | "gone" }
+  | { outcome: "failed" | "rate-limited" | "blocked"; error: string })>;
 
 // @pubmahub/websub
 interface Subscription {

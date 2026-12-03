@@ -1,15 +1,12 @@
 // Gives each item an identifier that holds within one feed, and fingerprints that
 // let a caller recognise an item whose identifier changed.
 
+import { sha256Hex } from "./digest.ts";
 import type { Draft, IdSource, Item } from "./types.ts";
 
 const ID_LIMIT = 2048;
 
-async function sha256(parts: string[]): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(parts));
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
+const sha256 = (parts: string[]) => sha256Hex(new TextEncoder().encode(JSON.stringify(parts)));
 
 // No Unicode normalisation: on long runs of combining marks it takes quadratic time.
 const normal = (value: string | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
