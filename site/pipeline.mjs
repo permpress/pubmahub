@@ -91,7 +91,8 @@ export const STEPS = [
     functionName: "prepareSubscribe",
     chapterSlug: "subscribe",
     sharedCode: [
-      "const { state, request } = prepareSubscribe(previous, options, new Date());",
+      "// A first subscription. To renew one, see the Renew step.",
+      "const { state, request } = prepareSubscribe(null, options, new Date());",
       "await save(state); // before sending: the hub may check at once",
       "const answer = await safeFetch(request, net);",
       "const current = await load(state.callbackId);",

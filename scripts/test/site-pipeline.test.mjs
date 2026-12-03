@@ -39,7 +39,7 @@ declare function stopPolling(url: string): void;`,
     declarations: `
 import { safeFetch, type Net, type OutboundRequest } from "@pubmahub/safe-fetch";
 import { handleVerification, prepareSubscribe, recordHubResponse, type HubResponseOutcome, type SubscribeOptions, type Subscription } from "@pubmahub/websub";
-declare const previous: Subscription | null, options: SubscribeOptions, net: Net, hubRequest: Request, callbackIdFromPath: string;
+declare const options: SubscribeOptions, net: Net, hubRequest: Request, callbackIdFromPath: string;
 declare function save(state: Subscription, over?: { onlyIfRevisionIs: number | undefined }): Promise<void>;
 declare function load(callbackId: string): Promise<Subscription | null>;
 declare function sendAgain(request: OutboundRequest, sentRev: number, url: string | undefined): void;
@@ -125,12 +125,25 @@ test("the code saves in the order the packages ask for", () => {
   assertInOrder(shownCode("renew", "due"), "await save(prepared.state", "await safeFetch(");
 });
 
-test("a state loaded back is saved only over its own revision", () => {
+// The revision each shown save must name: the one its state was loaded or prepared from.
+const GUARDED_SAVES = [
+  ["poll", "updated", "saveState(result.state, { onlyIfRevisionIs: state.rev })"],
+  ["subscribe", "await", "save(recorded.state, { onlyIfRevisionIs: current.rev })"],
+  ["subscribe", "await", "save(outcome.state, { onlyIfRevisionIs: stored?.rev })"],
+  ["renew", "due", "save(next, { onlyIfRevisionIs: state.rev })"],
+  ["renew", "due", "save(prepared.state, { onlyIfRevisionIs: next.rev })"],
+];
+
+test("a loaded state is saved only over the revision it came from", () => {
+  for (const [stepId, answerName, save] of GUARDED_SAVES) {
+    assert.ok(shownCode(stepId, answerName).includes(save), save);
+  }
+  const allowed = new Set([...GUARDED_SAVES.map(([, , save]) => `await ${save};`), "await save(state);"]);
   for (const step of STEPS) {
     for (const answer of step.answers) {
-      const saves = `${step.sharedCode}\n${answer.code}`.match(/await save(State)?\([^;]*;/g) ?? [];
-      for (const save of saves.filter((call) => call !== "await save(state);")) {
-        assert.match(save, /onlyIfRevisionIs/, `${step.id}: ${answer.name}`);
+      for (const [save] of shownCode(step.id, answer.name).matchAll(/await save(State)?\([^;]*;/g)) {
+        // Every poll answer saves the state the same way.
+        assert.ok(allowed.has(save), `${step.id}: ${answer.name}: ${save}`);
       }
     }
   }

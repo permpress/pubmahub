@@ -58,8 +58,12 @@ function linkedAnswerId() {
 
 addEventListener("hashchange", () => {
   const answerId = linkedAnswerId();
-  if (answerId) {
-    showAnswer(answerId);
+  if (!answerId) {
+    return;
   }
+  const chosen = showAnswer(answerId);
+  // The browser tried to scroll while the answer was still hidden.
+  chosen.scrollIntoView();
+  announce(chosen);
 });
 showAnswer(linkedAnswerId() ?? DEFAULT_ANSWER_ID);

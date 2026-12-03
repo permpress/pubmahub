@@ -86,6 +86,6 @@ None.
 
 The first review found that a save after the hub's answer could undo the hub's check. The page now saves only over the revision it loaded. The websub README's example has the same fault and is fixed separately.
 
-In Chrome, on the first version: every step and answer link showed exactly its panel, one answer was chosen with the Tab and Return keys, and no answer widened a 356 pixel page.
+In Chrome: every step and answer link showed exactly its panel, a changed address opened its panel, and no answer widened a 356 pixel page. One answer was chosen with the Tab and Return keys on the first version.
 
 Not checked: the page with JavaScript off in a browser (a test checks that its HTML hides nothing), a screen reader, other browsers, and a real phone. The finding and renewing answers have no package type to compare against.
