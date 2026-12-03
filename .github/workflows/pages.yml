@@ -16,8 +16,9 @@ on:
 permissions:
   contents: read
 
+# One group per branch: a run started elsewhere must not replace a waiting run from main.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 defaults:

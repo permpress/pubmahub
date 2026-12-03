@@ -10,7 +10,7 @@
 | Branch | `ci/w3-site-deploy` |
 | PR title | `ci(site): publish the docs site on github pages` |
 | Size | S |
-| PR | — |
+| PR | #27 |
 
 ## Goal
 
@@ -32,14 +32,15 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
 |---|---|
 | `.github/workflows/pages.yml` | (new) build and deploy |
 | `.github/workflows/actions.lock` | Regenerate with `gh actions-lock` |
-| `README.md`, `packages/*/README.md` | Link to the site where it helps a reader |
+| `README.md` | Link to the site |
+| `docs/agents/ci-and-release.md` | How the site is published |
 
 ## Steps
 
-- [ ] Add the workflow with `actions/configure-pages`, `actions/upload-pages-artifact`, and `actions/deploy-pages`, then run `gh actions-lock`.
+- [ ] Add the workflow with `actions/upload-pages-artifact` and `actions/deploy-pages`, then run `gh actions-lock`. `actions/configure-pages` is left out: the site's links are relative, so the build needs nothing it reports.
 - [ ] Build with a read-only token. Give only the deploy job `pages: write` and `id-token: write`, in the `github-pages` environment.
 - [ ] Run it on pushes to `main` with a `paths` filter that matches the goal.
-- [ ] Serialise deploys: one concurrency group with `cancel-in-progress: false`.
+- [ ] Serialize deploys: one concurrency group with `cancel-in-progress: false`.
 - [ ] Turn on GitHub Pages with Actions as its source, and limit the environment to `main`. D-004 records the owner's yes to turning Pages on.
 - [ ] After the first deploy, load every published page.
 

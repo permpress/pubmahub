@@ -16,11 +16,13 @@ The docs site is built from these files. A pull request that changes one therefo
 
 ## A merge that changes the site's sources publishes it
 
-The Docs site workflow runs on `main` when `site/`, a package's README or `package.json`, `SECURITY.md`, the lock file, or the workflow changes. You can also start it by hand. Its `build` job has a read-only token; its `deploy` job runs no repository code and publishes to GitHub Pages.
+The Docs site workflow runs on `main` when a file the site is built from changes (the `paths` list in `.github/workflows/pages.yml`). You can also start it by hand on `main`. Its `build` job has a read-only token. Its `deploy` job publishes to GitHub Pages and runs no repository code, so no repository code holds the permission to publish.
 
-A failed build leaves the published site as it was. The site shows `main`, which can describe a change npm does not have yet.
+A failed build leaves the published site as it was.
 
-GitHub Pages takes its content from GitHub Actions, and the `github-pages` environment accepts deployments from `main` only. The owner approved publishing the site (2026-12-03).
+The site documents `main`, so it can describe a change or a version that npm does not have yet.
+
+Set GitHub Pages to take its content from GitHub Actions. Limit the `github-pages` environment to deployments from `main`: without that limit, a branch could delete the workflow's `main` check and publish. The owner approved publishing the site (2026-12-03).
 
 ## Supply chain (turn these on when the project has dependencies)
 
