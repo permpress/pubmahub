@@ -94,8 +94,8 @@ interface PollState { v: 1; rev: number; url: string; etag?: string; lastModifie
   bodyHash?: string; failures: number; nextPollAt: string }
 newPollState(url: string, now: Date): PollState;
 pollFeed(state: PollState, net: Net, now: Date, options?: { maxItems?: number; intervalMs?: number }): Promise<
-  { state: PollState; warnings: string[]; movedPermanentlyTo?: string } & (    // only when every hop was permanent
-  | { outcome: "updated"; feed: FeedInfo; items: Item[]; discovery: HubDiscovery }
+  { state: PollState; movedPermanentlyTo?: string } & (                       // only when every hop was permanent
+  | { outcome: "updated"; feed: FeedInfo; items: Item[]; discovery: HubDiscovery; warnings: string[] }
   | { outcome: "unchanged" | "gone" }
   | { outcome: "failed" | "rate-limited" | "blocked"; error: string })>;
 

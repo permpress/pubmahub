@@ -2,7 +2,7 @@ import type { Net, TransportRequest } from "@pubmahub/safe-fetch";
 import { describe, expect, test } from "vitest";
 import { newPollState, pollFeed, type PollOptions, type PollState } from "../src/index.ts";
 
-const URL_ = "https://example.com/feed";
+const FEED_URL = "https://example.com/feed";
 const NOW = new Date("2026-03-01T00:00:00.000Z");
 const HOUR = 3_600_000;
 const later = (ms: number) => new Date(NOW.getTime() + ms).toISOString();
@@ -36,7 +36,7 @@ function network(...replies: Reply[]) {
   return { net, sent };
 }
 
-const start = () => newPollState(URL_, NOW);
+const start = () => newPollState(FEED_URL, NOW);
 const poll = (state: PollState, reply: Reply, options?: PollOptions) => pollFeed(state, network(reply).net, NOW, options);
 
 describe("new content", () => {
@@ -46,7 +46,7 @@ describe("new content", () => {
     expect(result).toMatchObject({
       outcome: "updated",
       items: [{ id: "1" }],
-      discovery: { hubs: ["https://hub.example.com/"], self: URL_, source: "document" },
+      discovery: { hubs: ["https://hub.example.com/"], self: FEED_URL, source: "document" },
       state: { rev: 1, etag: '"a"', lastModified: "Sun, 01 Mar 2026 00:00:00 GMT", failures: 0, nextPollAt: later(HOUR) },
     });
   });
@@ -106,10 +106,41 @@ describe("trouble", () => {
     ["429 asking for less than the backoff", { status: 429, headers: { "retry-after": "1" } }, "rate-limited", HOUR],
     ["429 asking for a year", { status: 429, headers: { "retry-after": "31536000" } }, "rate-limited", 168 * HOUR],
     ["503 asking for nothing", { status: 503 }, "failed", HOUR],
+    ["500 asking for a week", { status: 500, headers: { "retry-after": "604800" } }, "failed", HOUR],
+    ["503 with a date lacking a zone", { status: 503, headers: { "retry-after": "Sun, 01 Mar 2026 05:00:00" } }, "failed", HOUR],
     ["a gone feed", { status: 410 }, "gone", 168 * HOUR],
     ["an unexpected success status", { status: 204 }, "failed", HOUR],
-  ])("answers %s", async (_what, reply, outcome, wait) => {
+  ])("calls %s %s, and waits", async (_what, reply, outcome, wait) => {
     expect(await poll(start(), reply)).toMatchObject({ outcome, state: { failures: 1, nextPollAt: later(wait) } });
+  });
+
+  test("asks again without conditions when a redirect leads somewhere new", async () => {
+    const stamp = { "last-modified": "Mon, 02 Mar 2026 00:00:00 GMT" };
+    const to = (location: string): Reply => ({ status: 302, headers: { location } });
+    const first = await pollFeed(start(), network(to("/b"), { body: ONE, headers: stamp }).net, NOW);
+    expect(first.state.validatorsUrl).toBe("https://example.com/b");
+    const { net, sent } = network(to("/c"), { status: 304 }, to("/c"), { body: feed("<item><guid>2</guid></item>") });
+    const second = await pollFeed(first.state, net, NOW);
+    expect(second).toMatchObject({ outcome: "updated", items: [{ id: "2" }] });
+    expect(sent[3]!.headers.has("if-modified-since")).toBe(false);
+  });
+
+  test("keeps no validators or digest from a damaged body, and leaves out its half item", async () => {
+    const cut = feed("<item><guid>1</guid></item><item><guid>2</gu").replace("</channel></rss>", "");
+    const result = await poll(start(), { body: cut, headers: { etag: '"x"' } });
+    expect(result).toMatchObject({ outcome: "updated", items: [{ id: "1" }], state: { rev: 1, failures: 0 } });
+    expect(result.state.etag).toBeUndefined();
+    expect(result.state.bodyHash).toBeUndefined();
+  });
+
+  test("calls a 304 to an unconditional request a failure", async () => {
+    expect(await poll(start(), { status: 304 })).toMatchObject({ outcome: "failed", state: { failures: 1 } });
+  });
+
+  test.each([301, 410, 500])("still reports a permanent move when the last answer is %i", async (status) => {
+    const last: Reply = status === 301 ? { body: "not a feed" } : { status };
+    const { net } = network({ status: 301, headers: { location: "/new" } }, last);
+    expect((await pollFeed(start(), net, NOW)).movedPermanentlyTo).toBe("https://example.com/new");
   });
 
   test("reports a refused address as blocked", async () => {
@@ -125,7 +156,7 @@ describe("redirects", () => {
     const { net } = network(...statuses.map((status, i) => to(status, `/hop-${i}`)), { body: ONE });
     const result = await pollFeed(start(), net, NOW);
     expect(result.movedPermanentlyTo).toBe(moved ? `https://example.com/hop-${statuses.length - 1}` : undefined);
-    expect(result.state.url).toBe(URL_);
+    expect(result.state.url).toBe(FEED_URL);
   });
 });
 
@@ -133,6 +164,11 @@ test.each<[string, () => Promise<unknown>]>([
   ["an unknown state version", () => poll({ ...start(), v: 2 as 1 }, {})],
   ["an impossible interval", () => poll(start(), {}, { intervalMs: 0 })],
   ["an invalid time", () => pollFeed(start(), network().net, new Date("x"))],
+  ["a time at the end of the calendar", () => pollFeed(start(), network().net, new Date(8.64e15))],
+  ["a new state without a time", async () => newPollState(FEED_URL, new Date("x"))],
+  ["a state without a failure count", () => poll({ ...start(), failures: undefined as unknown as number }, {})],
+  ["a revision stored as text", () => poll({ ...start(), rev: "3" as unknown as number }, {})],
+  ["a negative item limit", () => poll(start(), {}, { maxItems: -1 })],
 ])("throws for %s", async (_what, act) => {
   await expect(act()).rejects.toThrow(TypeError);
 });

@@ -25,7 +25,8 @@ export interface XmlElement {
 export interface XmlHandlers {
   open(element: XmlElement): void | "stop";
   text(text: string): void | "stop";
-  close(element: XmlElement): void | "stop";
+  /** `isCutOff` marks an element the document ended inside. */
+  close(element: XmlElement, isCutOff: boolean): void | "stop";
 }
 
 export interface XmlOutcome {
@@ -109,6 +110,8 @@ export function readXml(
     const text = warning.slice(0, 100);
     if (outcome.warnings.length < WARNING_LIMIT && !outcome.warnings.includes(text)) outcome.warnings.push(text);
   };
+  /** True once all input has arrived, when anything still open was cut off. */
+  let isAtEnd = false;
   const heed = (answer: void | "stop") => {
     if (answer !== "stop") return;
     outcome.stopped = true;
@@ -132,7 +135,7 @@ export function readXml(
       onclosetag() {
         if (outcome.stopped) return;
         const closed = stack.pop();
-        if (closed) heed(handlers.close(closed.element));
+        if (closed) heed(handlers.close(closed.element, isAtEnd));
       },
       onprocessinginstruction(name, data) {
         // A document type that reaches the tokenizer would be cut at its first ">", and the
@@ -177,6 +180,7 @@ export function readXml(
     else feed(prolog!);
   }
   if (!outcome.stopped) {
+    isAtEnd = true;
     tokenizer.end();
     check.end();
   }

@@ -96,5 +96,5 @@ export function readJsonFeed(text: string, url: string, maxItems: number): Readi
     drafts.push(mapped);
   }
   // The whole document was parsed, so every detail was seen.
-  return { ok: true, feed, drafts, warnings, readToEnd: true };
+  return { ok: true, feed, drafts, warnings, readToEnd: true, damaged: false };
 }

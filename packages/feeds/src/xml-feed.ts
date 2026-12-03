@@ -14,7 +14,7 @@ const ELEMENT_COST = 64;
 type Kind = "rss" | "rdf" | "atom";
 
 export type Reading =
-  | { ok: true; feed: FeedInfo; drafts: Draft[]; warnings: string[]; readToEnd: boolean }
+  | { ok: true; feed: FeedInfo; drafts: Draft[]; warnings: string[]; readToEnd: boolean; damaged: boolean }
   | { ok: false; error: string };
 
 /**
@@ -49,7 +49,8 @@ function isItem(kind: Kind, element: XmlElement, depth: number): boolean {
 export function readFeedXml(chunks: Iterable<string>, url: string, itemLimit: ItemLimit): Reading {
   const drafts: Draft[] = [];
   const warnings: string[] = [];
-  let readToEnd = true;
+  let readToEnd: boolean;
+  let damaged: boolean;
   /** The open elements; a node is undefined where nothing is kept. */
   const path: (Node | undefined)[] = [];
   let kind: Kind | undefined;
@@ -118,23 +119,27 @@ export function readFeedXml(chunks: Iterable<string>, url: string, itemLimit: It
         else parent.children.push(text);
         return keep(text.length);
       },
-      close() {
+      close(_element, isCutOff) {
         path.pop();
         if (!item || path.length !== item.depth) return undefined;
         const finished = item.node;
         item = undefined;
+        // Half an item could carry half an identifier, and be stored as a different item.
+        if (isCutOff) return void warnings.push("the last item was cut off and left out");
         return finishItem(finished);
       },
     });
     if (!root) return { ok: false, error: "not a feed: there is no root element" };
     warnings.push(...outcome.warnings.map((warning) => `damaged: ${warning}`));
     readToEnd = !outcome.stopped;
+    damaged = outcome.damaged;
   } catch (error) {
     if (!(error instanceof NotAFeed || error instanceof XmlError)) throw error;
-    // When only the feed's details are itemLimit, what was read before the fault still counts.
+    // When only the feed's details are wanted, what was read before the fault still counts.
     if (itemLimit !== "skip" || !root) return { ok: false, error: error.message };
     warnings.push(`damaged: ${error.message}`);
     readToEnd = false;
+    damaged = true;
   }
 
   if (kind === "atom") {
@@ -144,9 +149,9 @@ export function readFeedXml(chunks: Iterable<string>, url: string, itemLimit: It
     const fitsCredited = resultBudget();
     const over = credited.findIndex((draft) => !fitsCredited(draft));
     if (over >= 0) warnings.push(RESULT_WARNING);
-    return { ok: true, feed: info, drafts: over < 0 ? credited : credited.slice(0, over), warnings, readToEnd };
+    return { ok: true, feed: info, drafts: over < 0 ? credited : credited.slice(0, over), warnings, readToEnd, damaged };
   }
   const details = channel ?? root;
   const format = formatOf(kind!, root.element, details.element.ns);
-  return { ok: true, feed: rssFeed(format, details, kind === "rdf" ? first(root, RSS, "image") : undefined), drafts, warnings, readToEnd };
+  return { ok: true, feed: rssFeed(format, details, kind === "rdf" ? first(root, RSS, "image") : undefined), drafts, warnings, readToEnd, damaged };
 }

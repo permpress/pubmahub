@@ -6,7 +6,7 @@ import type { Draft, IdSource, Item } from "./types.ts";
 
 const ID_LIMIT = 2048;
 
-const sha256 = (parts: string[]) => sha256Hex(new TextEncoder().encode(JSON.stringify(parts)));
+const hashParts = (parts: string[]) => sha256Hex(new TextEncoder().encode(JSON.stringify(parts)));
 
 // No Unicode normalisation: on long runs of combining marks it takes quadratic time.
 const normal = (value: string | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
@@ -16,7 +16,7 @@ const body = (draft: Draft) =>
 
 /** Version 1: title, address, publication date, first enclosure, and content, with spacing evened out. */
 async function fingerprint(draft: Draft): Promise<string> {
-  return sha256([normal(draft.title), draft.url ?? "", draft.published ?? "", draft.enclosures[0]?.url ?? "", normal(body(draft))]);
+  return hashParts([normal(draft.title), draft.url ?? "", draft.published ?? "", draft.enclosures[0]?.url ?? "", normal(body(draft))]);
 }
 
 async function choose(draft: Draft): Promise<{ id: string; idSource: IdSource }> {
@@ -26,8 +26,8 @@ async function choose(draft: Draft): Promise<{ id: string; idSource: IdSource }>
       ? { id: draft.enclosures[0].url, idSource: "enclosure" as const }
       : draft.url
         ? { id: draft.url, idSource: "url" as const }
-        : { id: `sha256:${await sha256([normal(draft.title), draft.published ?? "", normal(body(draft))])}`, idSource: "hash" as const };
-  return found.id.length > ID_LIMIT ? { ...found, id: `sha256:${await sha256([found.id])}` } : found;
+        : { id: `sha256:${await hashParts([normal(draft.title), draft.published ?? "", normal(body(draft))])}`, idSource: "hash" as const };
+  return found.id.length > ID_LIMIT ? { ...found, id: `sha256:${await hashParts([found.id])}` } : found;
 }
 
 /**
@@ -75,7 +75,7 @@ export async function identify(drafts: Draft[]): Promise<{ items: Item[]; warnin
     if (group.length === 1) continue;
     const seen = new Set<string>();
     for (const item of seniority(group)) {
-      const everything = await sha256([JSON.stringify({ ...item, id: undefined })]);
+      const everything = await hashParts([JSON.stringify({ ...item, id: undefined })]);
       if (seen.has(everything)) dropped.add(item);
       else {
         if (seen.size > 0) {
