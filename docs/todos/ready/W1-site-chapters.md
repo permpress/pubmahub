@@ -39,10 +39,10 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts, the look, and the
 ## Steps
 
 - [ ] Add `marked` 18.3.0 and `make site`.
-- [ ] Read README sections by heading and fail on a missing or repeated heading.
+- [ ] Read README sections by heading and fail on a missing or repeated heading. The plan's "Introduction" is the text before the first `##`.
 - [ ] Rewrite README links so that they work on the site.
 - [ ] Build the six chapters in the plan's table, a packages page, and a security page, with a temporary home page that lists the chapters.
-- [ ] Change the `changes` filter in `ci.yml` so that a package README or `SECURITY.md` counts as code, and update the Makefile's header comment.
+- [ ] Change the `changes` filter in `ci.yml` so that a package README or `SECURITY.md` counts as code, and update the Makefile's header comment. `make test` runs a full build, so the `code` job covers it.
 
 ## Edge cases (must be covered)
 
@@ -69,7 +69,7 @@ make ci
 
 ## Docs to update
 
-`docs/agents/layout.md`, `commands.md`, `ci-and-release.md`, `README.md`, and the scope in `SECURITY.md`.
+`docs/agents/layout.md`, `docs/agents/commands.md`, `docs/agents/ci-and-release.md`, the root `README.md`, and the "In scope" sentence in `SECURITY.md` (add `site/`).
 
 ## Risks and open questions
 

@@ -14,7 +14,7 @@
 
 ## Goal
 
-A merge into `main` that changes the site or a package README publishes the site.
+A merge into `main` that changes `site/`, a package's README or `package.json`, or `SECURITY.md` publishes the site.
 
 ## Context
 
@@ -38,6 +38,7 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
 
 - [ ] Add the workflow with `actions/configure-pages`, `actions/upload-pages-artifact`, and `actions/deploy-pages`, then run `gh actions-lock`.
 - [ ] Build with a read-only token. Give only the deploy job `pages: write` and `id-token: write`, in the `github-pages` environment.
+- [ ] Run it on pushes to `main` with a `paths` filter that matches the goal.
 - [ ] Serialise deploys: one concurrency group with `cancel-in-progress: false`.
 - [ ] Turn on GitHub Pages with Actions as its source, and limit the environment to `main`. D-004 records the owner's yes to turning Pages on.
 - [ ] After the first deploy, load every published page.

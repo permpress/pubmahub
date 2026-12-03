@@ -38,7 +38,7 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
 
 - [ ] Write the steps and every answer each call can give.
 - [ ] Render all of them as HTML, then let the script show one at a time.
-- [ ] Type-check every snippet: write each to a temporary `.ts` file and run the `tsc` command with the paths in `tsconfig.json`. TypeScript 7.0.2 offers no stable compiler API.
+- [ ] Type-check every snippet: write them to a temporary folder with a `tsconfig.json` that extends the root one and includes only those files, then run `tsc -p` on it. TypeScript 7.0.2 offers no stable compiler API.
 
 ## Edge cases (must be covered)
 

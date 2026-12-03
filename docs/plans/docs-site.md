@@ -19,13 +19,13 @@ As of 2026-12-03, each package's README is its only user documentation: [safe-fe
 
 ## 3. What others do
 
-No other documentation sites were surveyed. The owner chose from mock-ups drawn for this project.
+We surveyed no other documentation sites. The owner chose from mock-ups drawn for this project.
 
 ## 4. Decisions
 
 The owner chose the layouts, the look, and the code font on 2026-12-03 (D-004 in the [decision log](../guidelines/stop-and-ask.md)). D1 to D7 are the building agent's choices, which the owner may change.
 
-### The owner's layouts and look
+### The owner chose a pipeline home, a field-manual guide, and a riso look
 
 - **Home: a pipeline.** The reader picks a step (find, poll, subscribe, receive, renew), then what happened, and sees the code and the next move.
 - **Guide: a field manual.** Chapters in reading order, with a chapter list, side notes, and previous and next links.
@@ -40,15 +40,15 @@ The owner chose the layouts, the look, and the code font on 2026-12-03 (D-004 in
 
 The page has a header with the wordmark and links. A guide page has three columns: chapters, text, and side notes. On a narrow screen they stack.
 
-### How the site is built
+### The site is a static build of the READMEs
 
 - **D1. The site lives in `site/` and is static.** A script in that folder writes plain HTML, CSS, and one small script for the home page.
 - **D2. Guide chapters are assembled from the package READMEs,** by heading. The build fails when a heading it needs is gone. The site owns only page titles, introductions, side notes, and the home page's content.
 - **D3. Add one build dependency, `marked` 18.3.0** (MIT, no dependencies), to read Markdown. A small function of our own colours the code.
 - **D4. The home page's code is type-checked** against the packages, so an API change cannot leave it wrong unnoticed.
 - **D5. Pages work without JavaScript.** The home page then shows every step and answer in order.
-- **D6. Fonts come from Google Fonts.** A visitor's browser therefore requests them from Google. System fonts are the fallback. Serving copies from the site would avoid that request.
-- **D7. CI deploys from `main`.** A merge that changes the site, a package README, or `SECURITY.md` publishes the site.
+- **D6. Fonts come from Google Fonts,** with system fonts as the fallback. A visitor's browser therefore requests them from Google; serving copies from the site would avoid that.
+- **D7. CI deploys from `main`.** A merge that changes `site/`, a package's README or `package.json`, or `SECURITY.md` publishes the site.
 
 The hard-to-reverse choice, D1 with D2, has an ADR (architecture decision record).
 
@@ -71,7 +71,7 @@ Each chapter gets two side notes that repeat its main warnings. A packages page 
 
 | Todo | Delivers | Depends on |
 |---|---|---|
-| W1 | The build, the guide, packages, and security pages, and the look | None |
+| W1 | The build, the look, and the guide, packages, and security pages | None |
 | W2 | The pipeline home page | W1 |
 | W3 | The deploy workflow, GitHub Pages turned on, and the live check | W2 |
 
