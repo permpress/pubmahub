@@ -9,6 +9,7 @@
 | `make check-code` | `tsc` on the packages. No linter yet; `.jscpd.json` is ready for `npx jscpd .` |
 | `make test` | Repo script tests, and package tests on Node and in a local Workers runtime. Run `pnpm install` first. Nothing runs on a deployed Worker |
 | `make check-package` | `scripts/check-package.mjs`: build, pack, check the files, and use the tarball from an empty project |
+| `scripts/first-release.sh` | Publishes a package's first version. Only the owner runs it, except with `DRY_RUN=1` |
 | `make todos` | Prints the derived todo board |
 | `make doctor` | Verifies required tools are installed |
 | `make ci` | `check` + `test` + `check-package`: the whole fast lane |
