@@ -1,11 +1,11 @@
 # Publish a docs site for the packages on GitHub Pages
 
-- **Status:** In progress (design approved by the owner, 2026-12-03)
+- **Status:** Done (published 2026-12-03; limits of the check in [W3's record](../todos/done/W3-site-deploy.md#implementation-record))
 - **Date:** 2026-12-03
 - **Baseline:** `main` at `21e19cd`, inspected 2026-12-03
 - **Asked for by:** the owner
 - **Builds on:** [0006](../decisions/0006-the-docs-site-is-built-from-the-package-readmes.md), D-004 in the [decision log](../guidelines/stop-and-ask.md)
-- **Todos:** [W1](../todos/done/W1-site-chapters.md), [W2](../todos/done/W2-site-home.md), [W3](../todos/ongoing/W3-site-deploy.md)
+- **Todos:** [W1](../todos/done/W1-site-chapters.md), [W2](../todos/done/W2-site-home.md), [W3](../todos/done/W3-site-deploy.md)
 
 ## 1. Goal
 
