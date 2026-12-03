@@ -2,7 +2,7 @@
 
 | Path | What it holds |
 |---|---|
-| `packages/` | Published TypeScript packages; `safe-fetch` guards outbound requests; `feeds` reads, discovers, and polls feeds |
+| `packages/` | Published TypeScript packages; `safe-fetch` guards outbound requests; `feeds` reads, discovers, and polls feeds; `websub` (private until released) subscribes to hubs |
 | `package.json`, `pnpm-lock.yaml` | Private workspace root and development dependencies (pnpm) |
 | `pnpm-workspace.yaml`, `vitest.config.mts`, `tsconfig*.json` | Workspace, test, and type settings |
 | `docs/` | Everything written down; see [docs/README.md](../README.md) |

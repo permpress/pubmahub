@@ -1,0 +1,17 @@
+{
+  "name": "@pubmahub/websub",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Subscribe to WebSub hubs and receive their deliveries",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@pubmahub/safe-fetch": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -105,14 +105,14 @@ interface Subscription {
   v: 1; rev: number; callbackId: string; callback: string; topic: string; hub: string;
   active?: { secret?: string; expiresAt: string };
   pending?: { mode: "subscribe" | "unsubscribe"; secret?: string; requestedAt: string };
-  abandoned?: { secret?: string; until: string };         // a change that timed out
+  abandoned?: { secret: string; until: string }[];        // replaced, dropped, or timed out
   ended?: "denied" | "unsubscribed";
 }
 prepareSubscribe(previous: Subscription | null,
   options: { topic: string; hub: string; callbackBase: string; leaseSeconds?: number }, now: Date):
   { state: Subscription; request: OutboundRequest };       // save the state, then send
 prepareUnsubscribe(state: Subscription, now: Date): { state: Subscription; request: OutboundRequest };
-recordSubscribeResponse(latest: Subscription, sentRev: number, result: FetchResult, now: Date):
+recordHubResponse(latest: Subscription, sentRev: number, result: FetchResult):
   { state: Subscription; next: "await" | "retry" | "failed"; redirect?: { url: string; permanent: boolean } };
 handleVerification(request: Request, state: Subscription | null, now: Date):
   { response: Response; state: Subscription | null;
@@ -133,7 +133,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | Event | Behaviour |
 |---|---|
 | Verification matching the pending topic and mode | Echo the challenge as `application/octet-stream` with `nosniff`; apply the pending change |
-| Hub reconfirms an active subscription | Confirm it and take the new lease; keep the secret |
+| Hub reconfirms an active subscription | Confirm it; take the new lease only if it ends sooner; keep the secret |
 | Any other verification | 404 |
 | Hub sends a denial | End the subscription |
 | Renewal pending | The active secret and lease stay in force; accept either secret until verified |
@@ -168,7 +168,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | [F6](../todos/done/F6-discovery.md) (done) | `discoverFeeds` and `discoverHubs` | F2, F4b | Headers take precedence over links in the document |
 | [F5](../todos/done/F5-poll-feed.md) (done) | `pollFeed` | F2, F4b, F6 | Validators, redirects, `Retry-After`, backoff; applying a result twice or late is safe |
 | [F7](../todos/done/F7-release-feeds.md) (done) | Release `feeds`; trial from a fresh project | F3, F5, F6 | A fresh project polls a feed with the installed packages |
-| F8 | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |
+| [F8](../todos/done/F8-websub-subscribe.md) (done) | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |
 | F9 | Signed delivery and renewal | F4b, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
 | F10 | Release `websub`; live check against a real hub or websub.rocks | F7, F9 | One signed delivery parsed, or the check marked pending |
 

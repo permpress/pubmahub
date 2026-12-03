@@ -213,6 +213,12 @@ importers:
 
   packages/safe-fetch: {}
 
+  packages/websub:
+    dependencies:
+      '@pubmahub/safe-fetch':
+        specifier: workspace:^
+        version: link:../safe-fetch
+
 packages:
 
   '@cloudflare/vitest-plugin@1.9.2':
