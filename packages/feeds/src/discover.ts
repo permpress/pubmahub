@@ -61,6 +61,14 @@ function toDiscovery({ self, hubs }: HubLinks, searched: "header" | "document"):
   return { ...(self ? { self } : {}), hubs, source };
 }
 
+/** Chooses between the links of the header and of the document, which is read only if needed. */
+export function chooseHubs(headers: Headers, url: string, readDocumentLinks: () => HubLinks): HubDiscovery {
+  const fromHeader = hubLinksFrom(parseLinkHeader(headers.get("link") ?? "", url), url);
+  if (fromHeader.hubs.length > 0) return toDiscovery(fromHeader, "header");
+  const fromDocument = readDocumentLinks();
+  return toDiscovery({ self: fromDocument.self ?? fromHeader.self, hubs: fromDocument.hubs }, "document");
+}
+
 /**
  * The WebSub hubs and topic address of a fetched feed or page. A `Link` header that names
  * a hub wins over the document, and then the topic address comes from the header too.
@@ -69,10 +77,7 @@ function toDiscovery({ self, hubs }: HubLinks, searched: "header" | "document"):
  */
 export function discoverHubs(input: DocumentInput & { headers: Headers }): HubDiscovery {
   const url = requireWebAddress(input.url);
-  const fromHeader = hubLinksFrom(parseLinkHeader(input.headers.get("link") ?? "", url), url);
-  if (fromHeader.hubs.length > 0) return toDiscovery(fromHeader, "header");
-  const fromDocument = hubLinksInDocument({ ...input, url });
-  return toDiscovery({ self: fromDocument.self ?? fromHeader.self, hubs: fromDocument.hubs }, "document");
+  return chooseHubs(input.headers, url, () => hubLinksInDocument({ ...input, url }));
 }
 
 function familyOf(format: FeedInfo["format"]): FeedFamily {
