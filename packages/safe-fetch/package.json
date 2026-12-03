@@ -1,6 +1,6 @@
 {
   "name": "@pubmahub/safe-fetch",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Request addresses that strangers chose, with guards against reaching private networks. For Node and Cloudflare Workers.",
   "keywords": [
     "fetch",
