@@ -5,7 +5,7 @@
 - **Baseline:** `main` at `06d0e72`, inspected 2026-12-03
 - **Asked for by:** the owner
 - **Builds on:** [docs-site.md](docs-site.md), [docs-site-reading-aids.md](docs-site-reading-aids.md)
-- **Todos:** [W5](../todos/ready/W5-install-and-runtimes.md)
+- **Todos:** [W5](../todos/ongoing/W5-install-and-runtimes.md)
 
 ## 1. Goal
 

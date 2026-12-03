@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `W5` |
-| Status | `ready` |
+| Status | `ongoing` |
 | Plan | [plan](../../plans/docs-site-install-and-runtimes.md), D1 to D3 |
 | Depends on | W4 |
 | ADRs | 0006 |
@@ -74,7 +74,7 @@ None beyond the plan's.
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [ ] Follows the applicable guidelines
 - [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
 - [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
