@@ -11,7 +11,7 @@ import { chapterPage, homePage, packagesPage, securityPage } from "./pages.mjs";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PACKAGE_FOLDERS = ["safe-fetch", "feeds", "websub"];
 /** Files in `site/` that are published as they are. */
-const ASSETS = ["style.css", "home.js", "copy.js"];
+const ASSETS = ["style.css", "home.js", "copy.js", "logo.svg", "favicon.svg", "apple-touch-icon.png"];
 
 export async function buildSite(outDir) {
   const packages = new Map();

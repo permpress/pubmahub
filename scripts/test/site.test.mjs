@@ -216,6 +216,15 @@ test("every page loads the copy script, and every chapter names its Markdown", a
   assert.match(await read("guide/subscribe.html"), /<link rel="alternate" type="text\/markdown" href="subscribe\.md">/);
 });
 
+test("every page shows the mark and names both icons", async () => {
+  for (const path of written.filter((file) => file.endsWith(".html"))) {
+    const html = await read(path);
+    assert.match(html, /<link rel="icon" href="(\.\.\/)?favicon\.svg" type="image\/svg\+xml">/, path);
+    assert.match(html, /<link rel="apple-touch-icon" href="(\.\.\/)?apple-touch-icon\.png">/, path);
+    assert.match(html, /<img src="(\.\.\/)?logo\.svg" alt=""/, path);
+  }
+});
+
 test("every link between the pages leads to a file, and to an id when it names one", async () => {
   const broken = [];
   for (const path of written.filter((file) => file.endsWith(".html"))) {

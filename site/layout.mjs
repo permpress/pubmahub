@@ -33,13 +33,15 @@ export function page({ title, description, root, currentNavId, script, markdownP
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${escapeHtml(FONTS_URL)}">
-<link rel="stylesheet" href="${root}style.css">${alternate}
+<link rel="stylesheet" href="${root}style.css">
+<link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${root}apple-touch-icon.png">${alternate}
 ${scriptTags}
 </head>
 <body>
 <a class="skip" href="#content">Skip to the content</a>
 <header class="site">
-<a class="wordmark" href="${root}index.html">pub<span>mahub</span></a>
+<a class="wordmark" href="${root}index.html"><img src="${root}logo.svg" alt="" width="36" height="36">pub<span>mahub</span></a>
 <nav aria-label="Main">
 ${links}
 <a href="${REPOSITORY_URL}">GitHub</a>
