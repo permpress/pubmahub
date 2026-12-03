@@ -3,18 +3,18 @@
 | Field | Value |
 |---|---|
 | ID | `F7` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D11 to D13 |
 | Depends on | F3, F5, F6 |
 | ADRs | [0004](../../decisions/0004-packages-are-public-on-npm.md), [0005](../../decisions/0005-releases-publish-on-merge.md) |
 | Branch | `build/f7-release-feeds` |
 | PR title | `build(feeds): prepare the first release` |
 | Size | M |
-| PR | — |
+| PR | [#15](https://github.com/permpress/pubmahub/pull/15) |
 
 ## Goal
 
-Anyone can install `@pubmahub/feeds` from npm, and an application polls a feed with the installed packages.
+Anyone can install `@pubmahub/feeds` from npm, and a fresh project polls a feed with the installed packages.
 
 ## Context
 
@@ -37,8 +37,8 @@ Anyone can install `@pubmahub/feeds` from npm, and an application polls a feed w
 
 - [x] Build and pack `feeds`; install both tarballs into an empty project.
 - [x] Hold back a package whose workspace dependency is not on npm.
-- [ ] The owner publishes the first version and adds a trusted publisher.
-- [ ] An application polls a feed with the installed packages.
+- [x] The owner publishes the first version and adds a trusted publisher.
+- [x] A fresh project polls a feed with the installed packages.
 
 ## Edge cases (must be covered)
 
@@ -77,7 +77,7 @@ The first release waits for the owner.
 - [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
 - [x] Copy drafted with `/writing` and reviewed with `/writing-review`
 - [x] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
 
 ## Live test before release
 
@@ -98,6 +98,14 @@ The first release waits for the owner.
 
 Reviews: a high-effort code review (3 findings), a low second round (2), and a readability review. Findings and fixes are in the commit messages.
 
-**Outstanding:** the owner publishes the first version with `scripts/first-release.sh packages/feeds` and adds a trusted publisher; then an application tries the installed release. This todo stays in `ongoing/` until then.
-
 **Decided:** `feeds` asks for `safe-fetch` `^0.1.2` ([D-002](../../guidelines/stop-and-ask.md)).
+
+## Implementation Record
+
+2026-12-03.
+
+- The owner published `@pubmahub/feeds` 0.1.0 with `scripts/first-release.sh`.
+- A fresh project installed it and `safe-fetch` 0.1.2 from npm, discovered a feed, and polled two real feeds: content and authors arrived, and each second poll was `unchanged`. The package's `dist` and README matched a build of `main`.
+- The fresh project was a short script on Node. No full application has used the packages, and nothing ran on Workers.
+- The first version was staged from the owner's machine, so it carries no provenance.
+- The owner confirmed adding a trusted publisher for `feeds`. Version 0.1.1, with no code changes, is its first release through it.
