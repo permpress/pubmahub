@@ -5,7 +5,7 @@
 - **Baseline:** `main` at `7f45af7`, inspected 2026-12-03
 - **Asked for by:** the owner
 - **Builds on:** [docs-site.md](docs-site.md), [0006](../decisions/0006-the-docs-site-is-built-from-the-package-readmes.md)
-- **Todos:** [W4](../todos/ongoing/W4-reading-aids.md)
+- **Todos:** [W4](../todos/done/W4-reading-aids.md)
 
 ## 1. Goal
 

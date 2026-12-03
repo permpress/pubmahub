@@ -25,7 +25,7 @@ function indexText(packages) {
 
 > ${SUMMARY}
 
-Feeds, and the addresses in them, come from strangers. Request them with the checks of \`@pubmahub/safe-fetch\`, and sanitise any HTML from a feed before showing it.
+Feeds, and the addresses in them, come from strangers. Request those addresses with the checks of \`@pubmahub/safe-fetch\`, and sanitise any HTML from a feed before showing it.
 
 ## Guide
 
