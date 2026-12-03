@@ -185,6 +185,30 @@ test("a relative link the rewrite cannot find is refused by file", () => {
   assert.throws(() => absoluteLinks("[a\n](../x.md\n'T')", "x.md"), /x\.md has a relative link the text files cannot carry/);
 });
 
+/** The WCAG relative luminance of a `#rrggbb` colour. */
+function luminance(colour) {
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const channel = parseInt(colour.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+test("each kind of token has its own colour, readable on the code panel", async () => {
+  const css = await read("style.css");
+  const variables = Object.fromEntries([...css.matchAll(/(--[\w-]+): (#[0-9a-f]{6})/g)].map(([, name, value]) => [name, value]));
+  const colours = ["keyword", "string", "constant", "type", "call", "comment"].map((kind) => {
+    const value = css.match(new RegExp(`\\.tok-${kind} \\{ color: ([^;]+);`))?.[1];
+    assert.ok(value, `${kind} has no colour`);
+    return value.startsWith("var(") ? variables[value.slice(4, -1)] : value;
+  });
+  assert.equal(new Set(colours).size, colours.length);
+  for (const colour of colours) {
+    const contrast = (luminance(variables["--panel"]) + 0.05) / (luminance(colour) + 0.05);
+    assert.ok(contrast >= 5, `${colour}: ${contrast.toFixed(2)}`);
+  }
+});
+
 test("every page loads the copy script, and every chapter names its Markdown", async () => {
   for (const path of written.filter((file) => file.endsWith(".html"))) {
     assert.match(await read(path), /<script src="(\.\.\/)?copy\.js" defer><\/script>/, path);

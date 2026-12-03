@@ -64,10 +64,13 @@ code { font-family: var(--code-font); font-size: 0.9em; }
   line-height: 1.75;
 }
 .panel code { font-size: 14px; }
-/* The highlighter also marks `tok-constant`, `tok-type`, and `tok-call`, which have no look yet. */
-.tok-keyword { color: var(--link); }
-.tok-comment { color: var(--ink-muted); }
-.tok-string { font-weight: 500; }
+/* One hue for each kind of token, each at 5:1 contrast or better against the panel. */
+.tok-keyword { color: var(--link); font-weight: 500; }
+.tok-string { color: #00645a; }
+.tok-constant { color: #8f3f00; }
+.tok-type { color: #6a1b9a; }
+.tok-call { color: #1746b0; }
+.tok-comment { color: #645a88; }
 
 /* The button is a tab standing on the panel, so that it never covers code. */
 .copyable { margin: 16px 0 22px; }
