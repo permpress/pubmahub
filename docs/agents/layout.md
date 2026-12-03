@@ -6,6 +6,7 @@
 | `package.json`, `pnpm-lock.yaml` | Private workspace root and development dependencies (pnpm) |
 | `pnpm-workspace.yaml`, `vitest.config.mts`, `tsconfig*.json` | Workspace, test, and type settings |
 | `site/` | The docs site: a build script, page templates, the text files for language models, the home page's steps, the package managers' install commands, the page scripts, the stylesheet, and the logo and icons; it writes `site/dist/` |
+| `assets/` | The logo and name that head the root README, for light and dark themes |
 | `tools/live-test/` | A temporary Worker for checking the packages against a real hub |
 | `docs/` | Everything written down; see [docs/README.md](../README.md) |
 | `scripts/` | Repo tooling: todo, doc-index, fact-log and package checks; package build; bare-clone and worktree helpers |

@@ -1,4 +1,11 @@
-# pubmahub
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/wordmark-dark.svg">
+    <img src="assets/wordmark-light.svg" alt="pubmahub" width="356" height="80">
+  </picture>
+</h1>
+
+**[Read the docs](https://permpress.github.io/pubmahub/)** · [llms.txt, for language models](https://permpress.github.io/pubmahub/llms.txt)
 
 TypeScript packages for working with feeds (RSS, Atom, JSON Feed, and podcasts) and for push delivery through [WebSub](https://www.w3.org/TR/websub/). They target Node 24 and Cloudflare Workers.
 
@@ -12,9 +19,7 @@ The design and order of work are in [the plan](docs/plans/shared-feed-packages.m
 
 ## The docs site
 
-Read it at <https://permpress.github.io/pubmahub/>.
-
-After `pnpm install`, `make site` builds it into `site/dist/`. It also writes `llms.txt`, `llms-full.txt`, and a Markdown file for each chapter, for language models. The guide chapters come from sections of the package READMEs, chosen by heading, so renaming a heading means updating `site/chapters.mjs`.
+After `pnpm install`, `make site` builds [the docs site](https://permpress.github.io/pubmahub/) into `site/dist/`. It also writes `llms.txt`, `llms-full.txt`, and a Markdown file for each chapter, for language models. The guide chapters come from sections of the package READMEs, chosen by heading, so renaming a heading means updating `site/chapters.mjs`.
 
 ## Work on it
 
