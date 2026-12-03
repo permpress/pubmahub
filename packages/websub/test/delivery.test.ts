@@ -115,6 +115,17 @@ describe("during and after a renewal", () => {
     },
   );
 
+  test("accepts the replaced secret however many attempts were dropped before", async () => {
+    const before = active();
+    let state = before;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const renewing = subscribe(state);
+      state = recordHubResponse(renewing, renewing.rev, { ok: false, reason: "blocked", url: options.hub }).state;
+    }
+    expect(state.abandoned).toHaveLength(4);
+    expect(await accepts(confirm(subscribe(state)), before.active!.secret!)).toBe("delivery");
+  });
+
   test("keeps delivering when the renewal fails", async () => {
     const before = active();
     const renewing = subscribe(before);

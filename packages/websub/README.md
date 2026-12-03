@@ -24,7 +24,7 @@ await save(recorded.state);
 
 Limit how many redirects you follow. A redirect from an HTTPS hub to plain HTTP is reported as `failed`.
 
-The hub's check does not say which request it answers. So a repeated subscribe request keeps the pending secret. A secret that you replace, or drop with a request the hub may have received, stays in `state.abandoned` for a time.
+The hub's check does not say which request it answers. So a repeated subscribe request keeps the pending secret. A secret you drop with a request the hub may have received stays in `state.abandoned` for a time.
 
 ## Answer the hub's checks
 
@@ -86,13 +86,13 @@ if (needsRenewal(next, new Date())) {
 
 Call these from your scheduler. A renewal is due once half of the lease has passed. `expirePending` gives up on a request the hub has not checked within 24 hours, and returns the same object when nothing is due.
 
-`needsRenewal` stays false in three cases, so that a scheduler cannot hammer a hub or undo your wishes:
+`needsRenewal` is also false while a change is pending. Three more cases keep a scheduler from hammering a hub or undoing your wishes:
 
 - **After a failed or unanswered subscribe,** until `setbacks.retryAt`. The wait starts at five minutes and doubles, up to a day, or an eighth of a short lease.
 - **Once you ask to unsubscribe,** even if the hub never answers. Call `prepareUnsubscribe` again to retry.
 - **Before the first confirmation.** Start such a subscription again when you choose to.
 
-A secret that a renewal replaces stays acceptable for a day at most.
+A secret that a renewal replaces stays acceptable for a day at most, in `state.replaced`.
 
 ## Protect the callback
 

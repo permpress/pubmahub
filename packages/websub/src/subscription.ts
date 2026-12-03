@@ -6,7 +6,7 @@ export interface Lease {
   expiresAt: string;
 }
 
-/** A secret no longer asked for or active, which the hub may still sign with. */
+/** A secret that is no longer active or asked for, which the hub may still sign with. */
 export interface AbandonedSecret {
   secret: string;
   until: string;
@@ -32,6 +32,9 @@ export interface Subscription {
   active?: Lease;
   /** What was asked for and not yet confirmed. */
   pending?: PendingChange;
+  /** The secret the last confirmation replaced. */
+  replaced?: AbandonedSecret;
+  /** Secrets asked for in requests that were dropped. */
   abandoned?: AbandonedSecret[];
   /** Set once you ask to unsubscribe, so that nothing renews it while the hub has not agreed. */
   leaving?: true;
@@ -44,7 +47,7 @@ export interface Subscription {
 export function revise(
   state: Subscription,
   changes: Partial<Subscription>,
-  removed: readonly ("active" | "pending" | "abandoned" | "leaving" | "setbacks" | "ended")[] = [],
+  removed: readonly ("active" | "pending" | "replaced" | "abandoned" | "leaving" | "setbacks" | "ended")[] = [],
 ): Subscription {
   const next = { ...state, ...changes, rev: state.rev + 1 };
   for (const part of removed) delete next[part];
@@ -131,6 +134,7 @@ export function requireSubscription(state: Subscription): void {
   const parts: [string, boolean][] = [
     ["active", isAbsentOr(state.active, (it) => isTime(it["confirmedAt"]) && isTime(it["expiresAt"]) && isOptionalText(it["secret"]))],
     ["pending", isAbsentOr(state.pending, (it) => (it["mode"] === "subscribe" || it["mode"] === "unsubscribe") && isTime(it["requestedAt"]) && isOptionalText(it["secret"]))],
+    ["replaced", isAbsentOr(state.replaced, (it) => isText(it["secret"]) && isTime(it["until"]))],
     ["abandoned", state.abandoned === undefined || (Array.isArray(state.abandoned) && state.abandoned.every((one) => isText(one?.secret) && isTime(one?.until)))],
     ["leaving", state.leaving === undefined || state.leaving === true],
     ["setbacks", isAbsentOr(state.setbacks, (it) => Number.isSafeInteger(it["count"]) && (it["count"] as number) > 0 && isTime(it["retryAt"]))],

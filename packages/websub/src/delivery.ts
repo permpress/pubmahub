@@ -47,11 +47,12 @@ function runningLease(state: Subscription, now: Date): Lease | Rejection {
 
 /**
  * Every secret the hub may rightly be signing with: the confirmed one, one asked for in a
- * renewal, and those abandoned recently.
+ * renewal, and those replaced or abandoned recently.
  */
 function acceptableSecrets(state: Subscription, now: Date): string[] {
-  const abandoned = (state.abandoned ?? []).filter((one) => Date.parse(one.until) > now.getTime());
-  return [state.active?.secret, state.pending?.secret, ...abandoned.map((one) => one.secret)].filter((secret) => secret !== undefined);
+  const former = [state.replaced, ...(state.abandoned ?? [])].filter((one) => one !== undefined);
+  const recent = former.filter((one) => Date.parse(one.until) > now.getTime());
+  return [state.active?.secret, state.pending?.secret, ...recent.map((one) => one.secret)].filter((secret) => secret !== undefined);
 }
 
 /**

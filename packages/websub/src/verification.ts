@@ -1,6 +1,6 @@
 // The requests a hub sends to the callback to check or deny a subscription.
 
-import { abandon, requireDate, requireSubscription, revise, type Lease, type Subscription } from "./subscription.ts";
+import { requireDate, requireSubscription, revise, type Lease, type Subscription } from "./subscription.ts";
 
 export interface VerificationOutcome {
   /** Send this to the hub, after saving the state. */
@@ -56,11 +56,13 @@ function leaseOf({ secret, confirmedAt, expiresAt }: { secret: string | undefine
 function accept(state: Subscription, expiresAt: string, now: Date): Subscription {
   const secret = state.pending?.secret;
   const replaced = state.active?.secret;
-  const isReplaced = replaced !== undefined && replaced !== secret;
-  const grace = new Date(now.getTime() + REPLACED_SECRET_MS).toISOString();
-  const abandoned = isReplaced ? { abandoned: abandon(state, replaced, earlier(grace, state.active!.expiresAt)) } : {};
   const active = leaseOf({ secret, confirmedAt: now.toISOString(), expiresAt });
-  return revise(state, { active, ...abandoned }, ["pending", "setbacks"]);
+  const changes: Partial<Subscription> = { active };
+  if (replaced !== undefined && replaced !== secret) {
+    const grace = new Date(now.getTime() + REPLACED_SECRET_MS).toISOString();
+    changes.replaced = { secret: replaced, until: earlier(grace, state.active!.expiresAt) };
+  }
+  return revise(state, changes, ["pending", "setbacks"]);
 }
 
 /**
@@ -89,11 +91,11 @@ function confirmUnsubscribe(state: Subscription, challenge: string): Verificatio
   // A hub that missed the first confirmation asks again.
   if (state.ended === "unsubscribed") return confirmed(state);
   if (state.ended || !state.leaving) return refused(state);
-  return confirmed(revise(state, { ended: "unsubscribed" }, ["active", "pending", "abandoned", "leaving", "setbacks"]));
+  return confirmed(revise(state, { ended: "unsubscribed" }, ["active", "pending", "replaced", "abandoned", "leaving", "setbacks"]));
 }
 
 function recordDenial(state: Subscription): VerificationOutcome {
-  const next = state.ended === "denied" ? state : revise(state, { ended: "denied" }, ["active", "pending", "abandoned", "leaving", "setbacks"]);
+  const next = state.ended === "denied" ? state : revise(state, { ended: "denied" }, ["active", "pending", "replaced", "abandoned", "leaving", "setbacks"]);
   return { response: new Response(null, { status: 200 }), state: next, event: "denied" };
 }
 

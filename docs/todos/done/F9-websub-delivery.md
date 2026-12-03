@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `F9` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D3, D4, D14, and the delivery rules |
 | Depends on | F4b, F8 |
 | ADRs | None |
 | Branch | `feat/f9-websub-delivery` |
 | PR title | `feat(websub): receive deliveries and renew subscriptions` |
 | Size | M |
-| PR | — |
+| PR | [#19](https://github.com/permpress/pubmahub/pull/19) |
 
 ## Goal
 
@@ -36,9 +36,9 @@ The [WebSub Recommendation](https://www.w3.org/TR/websub/), sections 7 and 8. A 
 
 ## Steps
 
-- [ ] Answer deliveries by the plan's table.
-- [ ] Check signatures in constant time.
-- [ ] Say when a renewal is due, and expire unanswered changes.
+- [x] Answer deliveries by the plan's table.
+- [x] Check signatures in constant time.
+- [x] Say when a renewal is due, and expire unanswered changes.
 
 ## Edge cases (must be covered)
 
@@ -77,9 +77,19 @@ No real hub is contacted until F10, which needs the owner's typed yes.
 ## Definition of done
 
 - [x] Claimed: this file is in `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Implementation Record
+
+2026-12-03.
+
+- `handleDelivery` changes no state, so it returns none. The plan's API block is updated.
+- A failed or unanswered subscribe delays the next renewal. A wish to unsubscribe is remembered until the hub agrees.
+- A replaced secret is accepted for a day at most; dropped ones for up to 30 days, at most four.
+- Reviews: a high-effort security review, a low second round, and a readability review. Findings and fixes are in the commit messages.
+- Tested with synthetic signed requests only. No real hub was contacted.

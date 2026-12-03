@@ -144,7 +144,7 @@ describe("the hub's checks", () => {
   test("keeps the replaced secret when a renewal is confirmed", () => {
     const before = activeSubscription();
     const renewed = confirm(subscribe(before).state).state!;
-    expect(renewed.abandoned).toEqual([{ secret: before.active!.secret, until: before.active!.expiresAt }]);
+    expect(renewed.replaced).toEqual({ secret: before.active!.secret, until: before.active!.expiresAt });
     expect(renewed.active!.secret).not.toBe(before.active!.secret);
   });
 
