@@ -144,7 +144,7 @@ describe("the hub's checks", () => {
   test("keeps the replaced secret when a renewal is confirmed", () => {
     const before = activeSubscription();
     const renewed = confirm(subscribe(before).state).state!;
-    expect(renewed.abandoned).toEqual({ secret: before.active!.secret, until: before.active!.expiresAt });
+    expect(renewed.abandoned).toEqual([{ secret: before.active!.secret, until: before.active!.expiresAt }]);
     expect(renewed.active!.secret).not.toBe(before.active!.secret);
   });
 
@@ -196,6 +196,14 @@ describe("the hub's checks", () => {
     expect(result).toMatchObject({ event: "denied", state: { ended: "denied", rev: active.rev + 1 } });
     expect(result.response.status).toBe(200);
     expect(result.state!.active).toBeUndefined();
+  });
+
+  test.each<[string, (renewing: Subscription) => Subscription]>([
+    ["a repeat the hub rejects", (renewing) => recordHubResponse(renewing, renewing.rev, answer(400)).state],
+    ["an unsubscribe", (renewing) => prepareUnsubscribe(renewing, NOW).state],
+  ])("keeps a secret the hub may hold after %s", (_what, drop) => {
+    const renewing = subscribe(activeSubscription()).state;
+    expect(drop(renewing).abandoned).toEqual([{ secret: renewing.pending!.secret, until: "2026-03-31T00:00:00.000Z" }]);
   });
 
   test("does not call a denied subscription unsubscribed", () => {

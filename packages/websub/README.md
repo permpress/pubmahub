@@ -22,7 +22,7 @@ await save(recorded.state);
 | `retry` | Send again later; with `redirect`, send the same request to that address |
 | `failed` | The pending change is dropped; anything active stays |
 
-Limit how many redirects you follow. A redirect from an HTTPS hub to plain HTTP is reported as `failed`. A repeated subscribe request keeps the pending secret, because the hub's check does not say which request it answers.
+Limit how many redirects you follow. A redirect from an HTTPS hub to plain HTTP is reported as `failed`. A repeated subscribe request keeps the pending secret, because the hub's check does not say which request it answers. A secret that is replaced, or dropped with a request the hub may have received, stays in `state.abandoned` for a time.
 
 ## Answer the hub's checks
 

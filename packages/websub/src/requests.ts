@@ -1,7 +1,7 @@
 // What the subscriber sends to a hub, and what the hub answers straight away.
 
 import type { FetchResult, OutboundRequest } from "@pubmahub/safe-fetch";
-import { requireDate, requireSubscription, requireWebAddress, revise, type PendingChange, type Subscription } from "./subscription.ts";
+import { abandonPending, requireDate, requireSubscription, requireWebAddress, revise, type PendingChange, type Subscription } from "./subscription.ts";
 
 export interface SubscribeOptions {
   /** The feed's own address, as discovery gave it. */
@@ -110,7 +110,7 @@ export function prepareUnsubscribe(state: Subscription, now: Date): PreparedRequ
   requireDate(now);
   requireSubscription(state);
   if (state.ended) throw new TypeError(`the subscription already ended: ${state.ended}`);
-  const next = revise(state, { pending: { mode: "unsubscribe", requestedAt: now.toISOString() } });
+  const next = revise(state, { ...abandonPending(state), pending: { mode: "unsubscribe", requestedAt: now.toISOString() } });
   return { state: next, request: formRequest(next, { "hub.mode": "unsubscribe" }) };
 }
 
@@ -124,7 +124,7 @@ function redirectOf(result: Extract<FetchResult, { ok: true }>): HubResponseOutc
 }
 
 function givenUp(state: Subscription): HubResponseOutcome {
-  return { state: revise(state, {}, ["pending"]), next: "failed" };
+  return { state: revise(state, abandonPending(state), ["pending"]), next: "failed" };
 }
 
 /**

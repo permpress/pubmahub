@@ -4,6 +4,12 @@ export interface Lease {
   expiresAt: string;
 }
 
+/** A secret no longer asked for or active, which the hub may still sign with. */
+export interface AbandonedSecret {
+  secret: string;
+  until: string;
+}
+
 export interface PendingChange {
   mode: "subscribe" | "unsubscribe";
   secret?: string;
@@ -24,8 +30,7 @@ export interface Subscription {
   active?: Lease;
   /** What was asked for and not yet confirmed. */
   pending?: PendingChange;
-  /** A secret that was replaced, which the hub may still be using. */
-  abandoned?: { secret: string; until: string };
+  abandoned?: AbandonedSecret[];
   ended?: "denied" | "unsubscribed";
 }
 
@@ -38,6 +43,30 @@ export function revise(
   const next = { ...state, ...changes, rev: state.rev + 1 };
   for (const part of removed) delete next[part];
   return next;
+}
+
+/** More than this many changes in flight at once is not a real subscription. */
+const MOST_ABANDONED = 4;
+
+/** The abandoned secrets of `state` with one more, keeping those that count longest. */
+export function abandon(state: Subscription, secret: string, until: string): AbandonedSecret[] {
+  const others = (state.abandoned ?? []).filter((other) => other.secret !== secret);
+  const all = [{ secret, until }, ...others];
+  return all.sort((a, b) => Date.parse(b.until) - Date.parse(a.until)).slice(0, MOST_ABANDONED);
+}
+
+/** Longer than the ten days the specification suggests for a lease. */
+const UNANSWERED_SECRET_MS = 30 * 24 * 3_600_000;
+
+/**
+ * What to keep when a pending change is dropped or overwritten: the hub may have received
+ * it, so its secret may yet be used.
+ */
+export function abandonPending(state: Subscription): { abandoned?: AbandonedSecret[] } {
+  const { pending } = state;
+  if (!pending?.secret) return {};
+  const until = new Date(Date.parse(pending.requestedAt) + UNANSWERED_SECRET_MS).toISOString();
+  return { abandoned: abandon(state, pending.secret, until) };
 }
 
 /** The normalised address, or a TypeError naming which one was wrong. */
@@ -70,7 +99,7 @@ export function requireSubscription(state: Subscription): void {
   const parts: [string, boolean][] = [
     ["active", isAbsentOr(state.active, (it) => isTime(it["expiresAt"]) && isOptionalText(it["secret"]))],
     ["pending", isAbsentOr(state.pending, (it) => (it["mode"] === "subscribe" || it["mode"] === "unsubscribe") && isTime(it["requestedAt"]) && isOptionalText(it["secret"]))],
-    ["abandoned", isAbsentOr(state.abandoned, (it) => isText(it["secret"]) && isTime(it["until"]))],
+    ["abandoned", state.abandoned === undefined || (Array.isArray(state.abandoned) && state.abandoned.every((one) => isText(one?.secret) && isTime(one?.until)))],
     ["ended", state.ended === undefined || state.ended === "denied" || state.ended === "unsubscribed"],
   ];
   const broken = parts.find(([, isSound]) => !isSound);

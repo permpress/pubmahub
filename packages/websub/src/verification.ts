@@ -1,6 +1,6 @@
 // The requests a hub sends to the callback to check or deny a subscription.
 
-import { requireDate, requireSubscription, revise, type Lease, type Subscription } from "./subscription.ts";
+import { abandon, requireDate, requireSubscription, revise, type Lease, type Subscription } from "./subscription.ts";
 
 export interface VerificationOutcome {
   /** Send this to the hub, after saving the state. */
@@ -53,7 +53,7 @@ function leaseOf(secret: string | undefined, expiresAt: string): Lease {
 function accept(state: Subscription, expiresAt: string): Subscription {
   const secret = state.pending?.secret;
   const replaced = state.active?.secret;
-  const abandoned = replaced && replaced !== secret ? { abandoned: { secret: replaced, until: state.active!.expiresAt } } : {};
+  const abandoned = replaced && replaced !== secret ? { abandoned: abandon(state, replaced, state.active!.expiresAt) } : {};
   return revise(state, { active: leaseOf(secret, expiresAt), ...abandoned }, ["pending"]);
 }
 

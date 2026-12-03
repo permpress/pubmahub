@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `F8` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D3, D4, D14, and the subscription rules |
 | Depends on | F2, F6 |
 | ADRs | None |
 | Branch | `feat/f8-websub-subscribe` |
 | PR title | `feat(websub): subscribe to a hub and answer its checks` |
 | Size | M |
-| PR | — |
+| PR | [#18](https://github.com/permpress/pubmahub/pull/18) |
 
 ## Goal
 
@@ -34,9 +34,9 @@ The [WebSub Recommendation](https://www.w3.org/TR/websub/) of 2 June 2026, secti
 
 ## Steps
 
-- [ ] Build the requests and the state.
-- [ ] Record the hub's answer.
-- [ ] Answer verification and denial.
+- [x] Build the requests and the state.
+- [x] Record the hub's answer.
+- [x] Answer verification and denial.
 
 ## Edge cases (must be covered)
 
@@ -75,9 +75,19 @@ No real hub is contacted until F10, which needs the owner's typed yes.
 ## Definition of done
 
 - [x] Claimed: this file is in `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Implementation Record
+
+2026-12-03.
+
+- A repeated subscribe keeps the pending secret. Replaced and dropped secrets stay in `abandoned`, at most four, for F9 to accept in deliveries.
+- A check nothing asked for may shorten a lease, never extend it.
+- `recordSubscribeResponse` in the first API sketch became `recordHubResponse`, and takes no time.
+- Reviews: a high-effort security review, a low second round, and a readability review. Findings and fixes are in the commit messages.
+- Tested with synthetic requests only. No real hub was contacted. The package is private.
