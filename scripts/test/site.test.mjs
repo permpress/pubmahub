@@ -6,9 +6,10 @@ import { after, before, test } from "node:test";
 import { buildSite } from "../../site/build.mjs";
 import { CHAPTERS } from "../../site/chapters.mjs";
 import { highlight } from "../../site/highlight.mjs";
-import { noteAsMarkdown, SITE_URL } from "../../site/llms.mjs";
+import { managerCommands } from "../../site/install.mjs";
+import { indexText, noteAsMarkdown, SITE_URL } from "../../site/llms.mjs";
 import { absoluteLinks, installCommand, INTRO, readSections, renderMarkdown, REPOSITORY_URL } from "../../site/markdown.mjs";
-import { chapterPage } from "../../site/pages.mjs";
+import { chapterPage, packagesPage } from "../../site/pages.mjs";
 
 test("sections split at ## headings, and the title is left out of the introduction", () => {
   const sections = readSections("# Title\n\nIntro.\n\n## First\n\nOne.\n\n### Inside\n\nStill one.\n\n## Second\n\nTwo.\n", "x.md");
@@ -246,6 +247,61 @@ test("every page shows the logo and names both icons", async () => {
     assert.match(html, /<link rel="apple-touch-icon" href="(\.\.\/)?apple-touch-icon\.png">/, path);
     assert.match(html, /<img src="(\.\.\/)?logo\.svg" alt=""/, path);
   }
+});
+
+test("an npm install line is offered for pnpm and Bun too", () => {
+  assert.deepEqual(managerCommands("npm install @a/b @a/c"), [
+    ["npm", "npm install @a/b @a/c"],
+    ["pnpm", "pnpm add @a/b @a/c"],
+    ["Bun", "bun add @a/b @a/c"],
+  ]);
+});
+
+for (const [what, source] of [
+  ["another command", "pnpm install"],
+  ["an install of nothing", "npm install"],
+  ["two lines", "npm install a\nnpm test"],
+  ["an option, which the managers may spell differently", "npm install --save-dev a"],
+]) {
+  test(`a shell block with ${what} gets no other managers' commands`, () => {
+    assert.equal(managerCommands(source), undefined);
+  });
+}
+
+test("an install block holds a command for each manager, with npm chosen at first", () => {
+  const html = renderMarkdown("```sh\nnpm install @a/b\n```", "x.md");
+  assert.match(html, /<input type="radio" name="[\w-]+" value="npm" checked>/);
+  assert.equal(html.match(/<pre /g).length, 3);
+  assert.doesNotMatch(renderMarkdown("```sh\nmake ci\n```", "x.md"), /radio/);
+});
+
+test("the install choices on one page do not share their radio buttons", async () => {
+  const html = await read("packages.html");
+  const names = [...html.matchAll(/name="(manager-[\w-]+)" value="npm"/g)].map(([, name]) => name);
+  assert.equal(names.length, 3);
+  assert.equal(new Set(names).size, 3);
+});
+
+test("the packages page says where each package runs", async () => {
+  const html = await read("packages.html");
+  assert.equal(html.match(/>Where it runs<\/h3>/g).length, 3);
+  assert.match(html, /<td>Bun<\/td>/);
+});
+
+test("a package README that does not say where it runs fails the build by name", () => {
+  const sections = new Map([[INTRO, "A package.\n\n```sh\nnpm install a\n```\n"]]);
+  const packages = new Map([["feeds", { name: "a", version: "1", file: "packages/feeds/README.md", sections }]]);
+  assert.throws(() => packagesPage(packages), /packages\/feeds\/README\.md has no "## Where it runs" heading/);
+});
+
+test("llms.txt gives the pnpm and Bun commands", async () => {
+  assert.match(await read("llms.txt"), /`npm install @pubmahub\/safe-fetch`, `pnpm add @pubmahub\/safe-fetch`, or `bun add @pubmahub\/safe-fetch`/);
+});
+
+test("llms.txt gives an install line with an option as written", () => {
+  const sections = new Map([[INTRO, "```sh\nnpm install --save-dev a\n```\n"]]);
+  const text = indexText(new Map([["a", { name: "a", version: "1", file: "a/README.md", sections }]]));
+  assert.match(text, /Install with `npm install --save-dev a`\.$/m);
 });
 
 test("every link between the pages leads to a file, and to an id when it names one", async () => {

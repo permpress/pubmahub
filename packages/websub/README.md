@@ -10,6 +10,19 @@ The requests it prepares are sent with `safeFetch` from `@pubmahub/safe-fetch`.
 
 In December 2026 a deployed Worker subscribed at `pubsubhubbub.appspot.com`, received a delivery signed with SHA-1, and unsubscribed. No other hub has been tried.
 
+## Where it runs
+
+| Runtime | Support |
+|---|---|
+| Node 24 | Supported |
+| Cloudflare Workers | Supported |
+| Bun | Tried: 1.4.4 on macOS |
+| Browsers | The calls ran in Chrome, but a hub cannot reach a page: subscribe from a server |
+
+"Supported" runtimes are tested on every change. "Tried" means checked once by hand, in December 2026. Node releases after 24, Deno, other browsers, and Bun on Linux or Windows have not been tried.
+
+With pnpm or Bun, use `pnpm add` or `bun add` in place of `npm install`.
+
 ## Subscribe
 
 ```ts

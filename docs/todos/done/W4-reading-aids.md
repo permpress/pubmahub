@@ -101,4 +101,4 @@ None beyond the plan's.
 
 **Left as is:** the highlighter reads patterns, so nested template literals and a shell line that starts by setting a variable can be mismarked. Where a home page answer wraps, the meaning panel keeps its 48px top margin.
 
-**Still to record:** the check of the published site, which the plan needs before it is Done.
+**Published site, 2026-12-03, at `06d0e72`:** the deploy succeeded, all 23 published files matched a local build byte for byte, and the seven links within the site in the two `llms` files answered 200.

@@ -1,6 +1,6 @@
 # Make the docs site's code easier to read, copy, and hand to a language model
 
-- **Status:** In progress
+- **Status:** Done
 - **Date:** 2026-12-03
 - **Baseline:** `main` at `7f45af7`, inspected 2026-12-03
 - **Asked for by:** the owner

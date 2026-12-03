@@ -1,5 +1,6 @@
 import { Marked, lexer } from "marked";
 import { highlight } from "./highlight.mjs";
+import { managerCommands } from "./install.mjs";
 
 export const REPOSITORY_URL = "https://github.com/permpress/pubmahub";
 
@@ -112,6 +113,14 @@ export function absoluteLinks(markdown, file) {
   return rewritten;
 }
 
+/** Returns the section under `heading` in a README, and throws, naming `neededBy`, when it is gone. */
+export function requiredSection({ file, sections }, heading, neededBy) {
+  if (!sections.has(heading)) {
+    throw new Error(`${file} has no "## ${heading}" heading, which ${neededBy} needs`);
+  }
+  return sections.get(heading);
+}
+
 /** Throws for a token the site must not publish, and makes a link's address absolute. */
 function checkAndResolveToken(token, file, fileUrl) {
   if (token.type === "html") {
@@ -142,7 +151,33 @@ export function installCommand(introduction, file) {
   return block.text;
 }
 
+/** A code block. An npm install line becomes a choice between package managers. */
 export function codeBlock(source, language) {
+  const commands = language === "sh" ? managerCommands(source) : undefined;
+  return commands ? installChooser(commands) : codePanel(source, language);
+}
+
+/** Radio buttons and style.css show one command at a time, so the choice works without a script. */
+function installChooser(commands) {
+  const [[, npmCommand]] = commands;
+  // Radios with one name act as one choice, so the name is made from the command, with headingId as
+  // the slug maker. This assumes that a page does not repeat an install command.
+  const name = `manager-${headingId(npmCommand)}`;
+  const radios = commands.map(([manager], index) => {
+    const checked = index === 0 ? " checked" : "";
+    return `<label><input type="radio" name="${name}" value="${manager.toLowerCase()}"${checked}><span>${manager}</span></label>`;
+  });
+  const panels = commands.map(([manager, command]) => `<div data-manager="${manager.toLowerCase()}">\n${codePanel(command, "sh")}</div>`);
+  return `<div class="install">
+<fieldset><legend class="visually-hidden">Package manager</legend>
+${radios.join("\n")}
+</fieldset>
+${panels.join("\n")}
+</div>
+`;
+}
+
+function codePanel(source, language) {
   // Focusable, so that a keyboard can scroll a long line into view.
   return `<pre class="panel" tabindex="0"><code>${highlight(source, language)}</code></pre>\n`;
 }
