@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `F3` |
-| Status | `ready` |
+| Status | `ongoing` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D11 to D13 |
 | Depends on | F2 |
 | ADRs | [0004](../../decisions/0004-packages-are-public-on-npm.md) |
@@ -71,7 +71,7 @@ The release waits for two-factor sign-in on npm and the owner's approval.
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [ ] Follows the applicable guidelines
 - [ ] `/code-review` run per `AGENTS.md`; findings and fixes in commit messages
 - [ ] `/writing-review` run on any prose

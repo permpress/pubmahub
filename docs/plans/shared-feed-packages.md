@@ -161,7 +161,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 |---|---|---|---|
 | [F1](../todos/done/F1-pnpm-workspace.md) (done) | pnpm workspace on Node 24; tests on Node and in a Workers runtime | None | A package passes in both |
 | [F2](../todos/done/F2-safe-fetch.md) (done; probe pending) | `safe-fetch` with both transports (D5) | F1 | Tests for private targets, redirects, binary byte cap, and time; a deployed probe records what Workers reaches |
-| [F3](../todos/ready/F3-release-safe-fetch.md) | First release: `safe-fetch` alone (D11 to D13) | F2 | It installs from npm; the packed files are checked |
+| [F3](../todos/ongoing/F3-release-safe-fetch.md) | First release: `safe-fetch` alone (D11 to D13) | F2 | It installs from npm; the packed files are checked |
 | F4 | Survey parsers; `parseFeed`, identity, encodings, XML (D6, D7, D9) | F1 | Fixtures for each format, broken feeds, entity attacks, and large podcasts within Workers limits |
 | F6 | `discoverFeeds` and `discoverHubs` | F2, F4 | Headers take precedence over links in the document |
 | F5 | `pollFeed` | F2, F4, F6 | Validators, redirects, `Retry-After`, backoff; applying a result twice or late is safe |
