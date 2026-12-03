@@ -85,7 +85,8 @@ interface Item {
 }
 parseFeed(input: { bytes: Uint8Array; headers?: Headers; url: string; maxItems?: number }):
   Promise<{ ok: true; feed: FeedInfo; items: Item[]; warnings: string[] } | { ok: false; error: string }>;
-discoverFeeds(siteUrl: string, net: Net): Promise<{ url: string; title?: string; format?: string }[]>;
+discoverFeeds(siteUrl: string, net: Net): Promise<
+  { ok: true; feeds: { url: string; title?: string; family: "rss" | "atom" | "json" }[] } | { ok: false; error: string }>;
 discoverHubs(input: { bytes: Uint8Array; headers: Headers; url: string }):
   { self?: string; hubs: string[]; source: "header" | "document" | "none" };
 
@@ -164,7 +165,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | [F3](../todos/done/F3-release-safe-fetch.md) (done) | First release: `safe-fetch` alone (D11 to D13) | F2 | It installs from npm; the packed files are checked |
 | [F4a](../todos/done/F4a-read-feed-xml.md) (done) | Read feed XML safely: encodings, tokenizer, entity and depth rules (D9) | F1 | Legacy encodings, entity attacks, deep and cut-off documents |
 | [F4b](../todos/done/F4b-parse-feeds.md) (done) | `parseFeed` for RSS, Atom, and JSON Feed, with identity (D6, D7) | F4a | Fixtures for each format, broken feeds, and large podcasts |
-| F6 | `discoverFeeds` and `discoverHubs` | F2, F4b | Headers take precedence over links in the document |
+| [F6](../todos/done/F6-discovery.md) (done) | `discoverFeeds` and `discoverHubs` | F2, F4b | Headers take precedence over links in the document |
 | F5 | `pollFeed` | F2, F4b, F6 | Validators, redirects, `Retry-After`, backoff; applying a result twice or late is safe |
 | F7 | Release `feeds`; trial in a real application | F3, F5, F6 | An application polls a feed with the installed packages |
 | F8 | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |

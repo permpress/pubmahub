@@ -3,7 +3,12 @@
   "compilerOptions": {
     "types": [
       "node"
-    ]
+    ],
+    "paths": {
+      "@pubmahub/safe-fetch": [
+        "./packages/safe-fetch/src/index.ts"
+      ]
+    }
   },
   "include": [
     "packages/*/src/**/*",

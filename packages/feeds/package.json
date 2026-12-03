@@ -10,6 +10,7 @@
     "./untrusted": "./src/untrusted.ts"
   },
   "dependencies": {
+    "@pubmahub/safe-fetch": "workspace:*",
     "htmlparser2": "12.0.0"
   }
 }
