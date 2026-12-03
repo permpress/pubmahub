@@ -163,7 +163,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` m
 | ID | Todo | Depends on | Proof |
 |---|---|---|---|
 | [F1](../todos/done/F1-pnpm-workspace.md) (done) | pnpm workspace on Node 24; tests on Node and in a Workers runtime | None | A package passes in both |
-| [F2](../todos/done/F2-safe-fetch.md) (done; probe pending) | `safe-fetch` with both transports (D5) | F1 | Tests for private targets, redirects, binary byte cap, and time; a deployed probe records what Workers reaches |
+| [F2](../todos/done/F2-safe-fetch.md) (done; probed with F10) | `safe-fetch` with both transports (D5) | F1 | Tests for private targets, redirects, binary byte cap, and time; a deployed probe records what Workers reaches |
 | [F3](../todos/done/F3-release-safe-fetch.md) (done) | First release: `safe-fetch` alone (D11 to D13) | F2 | It installs from npm; the packed files are checked |
 | [F4a](../todos/done/F4a-read-feed-xml.md) (done) | Read feed XML safely: encodings, tokenizer, entity and depth rules (D9) | F1 | Legacy encodings, entity attacks, deep and cut-off documents |
 | [F4b](../todos/done/F4b-parse-feeds.md) (done) | `parseFeed` for RSS, Atom, and JSON Feed, with identity (D6, D7) | F4a | Fixtures for each format, broken feeds, and large podcasts |
@@ -172,7 +172,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` m
 | [F7](../todos/done/F7-release-feeds.md) (done) | Release `feeds`; trial from a fresh project | F3, F5, F6 | A fresh project polls a feed with the installed packages |
 | [F8](../todos/done/F8-websub-subscribe.md) (done) | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |
 | [F9](../todos/done/F9-websub-delivery.md) (done) | Signed delivery and renewal | F4b, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
-| [F10](../todos/ongoing/F10-release-websub.md) | Release `websub`; live check against a real hub or websub.rocks | F7, F9 | One signed delivery parsed, or the check marked pending |
+| [F10](../todos/done/F10-release-websub.md) (done) | Release `websub`; live check against a real hub or websub.rocks | F7, F9 | One signed delivery parsed, or the check marked pending |
 
 The first release of a new package is the owner's to run. The deployed probe and live hub checks need the owner's typed yes in that session. F9 is likely to need splitting.
 

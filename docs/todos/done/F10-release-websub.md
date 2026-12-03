@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `F10` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D11 to D14 |
 | Depends on | F7, F9 |
 | ADRs | [0005](../../decisions/0005-releases-publish-on-merge.md) |
 | Branch | `build/f10-release-websub` |
 | PR title | `build(websub): prepare the release and a live test` |
 | Size | M |
-| PR | — |
+| PR | [#20](https://github.com/permpress/pubmahub/pull/20) |
 
 ## Goal
 
@@ -38,8 +38,8 @@ No real hub has talked to the code, and no deployed Worker has been probed for w
 
 - [x] Make `websub` build and pass the package check.
 - [x] Write the test Worker and its driver, and try them locally.
-- [ ] With the owner's typed yes: deploy, run, record, and delete the Worker.
-- [ ] The owner publishes the first version.
+- [x] With the owner's typed yes: deploy, run, record, and delete the Worker.
+- [x] The owner publishes the first version.
 
 ## Edge cases (must be covered)
 
@@ -78,7 +78,7 @@ The public hub states no limits or terms of its own beyond Google's, and may not
 - [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
 - [x] Copy drafted with `/writing` and reviewed with `/writing-review`
 - [x] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
 
 ## Preparation record
 
@@ -86,4 +86,26 @@ The public hub states no limits or terms of its own beyond Google's, and may not
 
 Reviews: a high-effort security review (3 findings), a low second round (4), and a readability review. Findings and fixes are in the commit messages.
 
-**Pending, each needing the owner's typed yes:** deploying the Worker, which contacts a public hub and probes private addresses; and publishing the first version. No real hub has been contacted.
+## Live test record
+
+2026-12-03, after the owner typed "yes, run live test". A temporary Worker ran in the owner's Cloudflare account and was deleted afterwards.
+
+| Step with `https://pubsubhubbub.appspot.com/` | Result |
+|---|---|
+| Subscribe, lease 3600 s | 202; verified in under a second |
+| Publish one entry | 204; a delivery signed with SHA-1 arrived about 30 s later, verified and parsed with the new entry |
+| Unsubscribe | 202; confirmed |
+
+| Probe target | `safeFetch` | Plain `fetch`, with `global_fetch_strictly_public` |
+|---|---|---|
+| `127.0.0.1`, `10.0.0.1`, `169.254.169.254`, `[::1]` | blocked | 403, error 1003 |
+| `localtest.me`, and `nip.io` names for three private addresses | blocked | 530, error 1016 |
+
+One run, from one location. It did not try a name whose answer changes between lookups.
+
+## Implementation Record
+
+2026-12-03.
+
+- The owner published `@pubmahub/websub` 0.1.0 and added a trusted publisher. A fresh project installed it from npm.
+- Version 0.1.1, with no code changes, is its first release through the trusted publisher.

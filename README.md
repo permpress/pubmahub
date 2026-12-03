@@ -6,7 +6,7 @@ TypeScript packages for working with feeds (RSS, Atom, JSON Feed, and podcasts) 
 |---|---|---|
 | [`@pubmahub/safe-fetch`](packages/safe-fetch/README.md) | Requests addresses that strangers chose, with guards against reaching private networks | [On npm](https://www.npmjs.com/package/@pubmahub/safe-fetch). Weaker on Workers: read its limits |
 | [`@pubmahub/feeds`](packages/feeds/README.md) | Parses, discovers, and polls feeds | [On npm](https://www.npmjs.com/package/@pubmahub/feeds) |
-| [`@pubmahub/websub`](packages/websub/README.md) | Subscribes to hubs and receives deliveries | Built, not yet published |
+| [`@pubmahub/websub`](packages/websub/README.md) | Subscribes to hubs and receives deliveries | [On npm](https://www.npmjs.com/package/@pubmahub/websub) |
 
 The design and order of work are in [the plan](docs/plans/shared-feed-packages.md).
 
