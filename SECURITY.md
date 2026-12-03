@@ -4,4 +4,4 @@ Report vulnerabilities through GitHub's private vulnerability reporting (Securit
 
 You can expect an acknowledgement within a few days. Say in the report what is affected and how to reproduce it.
 
-In scope: the packages in `packages/` and the scripts in `scripts/`. Nothing is published yet.
+In scope: the packages in `packages/` and the scripts in `scripts/`. Published to npm: `@pubmahub/safe-fetch`.

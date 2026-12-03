@@ -4,7 +4,7 @@ TypeScript packages for working with feeds (RSS, Atom, JSON Feed, and podcasts) 
 
 | Package | What it does | State |
 |---|---|---|
-| [`@pubmahub/safe-fetch`](packages/safe-fetch/README.md) | Requests addresses that strangers chose, with guards against reaching private networks | Built, not yet published. Weaker on Workers: read its limits |
+| [`@pubmahub/safe-fetch`](packages/safe-fetch/README.md) | Requests addresses that strangers chose, with guards against reaching private networks | [On npm](https://www.npmjs.com/package/@pubmahub/safe-fetch). Weaker on Workers: read its limits |
 | [`@pubmahub/feeds`](packages/feeds/README.md) | Parses feeds; discovery and polling come next | Parser built, not yet published |
 | `@pubmahub/websub` | Subscribes to hubs and receives deliveries | Planned |
 

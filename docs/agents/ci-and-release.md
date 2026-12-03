@@ -20,7 +20,7 @@
 
 ## Releases
 
-Nothing is published yet, and nothing deploys. Every release needs the owner's yes. `make check-package` builds each publishable package, checks the packed files, and installs the tarball into an empty project.
+`@pubmahub/safe-fetch` is on npm; nothing deploys. Every release needs the owner's yes. `make check-package` builds each publishable package, checks the packed files, and installs the tarball into an empty project.
 
 ### The first version of a package is staged by hand
 

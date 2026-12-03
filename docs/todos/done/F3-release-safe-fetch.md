@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `F3` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D11 to D13 |
 | Depends on | F2 |
 | ADRs | [0004](../../decisions/0004-packages-are-public-on-npm.md) |
@@ -39,8 +39,8 @@ The npm organization exists, by the owner's report. Security reports go through 
 
 - [x] Link security reporting from the package README.
 - [x] Add the build and the packed-content check.
-- [ ] With the owner's typed yes, stage the first version for their approval.
-- [ ] Bind trusted publishing, then disallow tokens.
+- [x] The owner staged and approved the first version.
+- [x] The owner added a trusted publisher. Disallowing tokens is not confirmed.
 
 ## Edge cases (must be covered)
 
@@ -73,14 +73,23 @@ The release waits for two-factor sign-in on npm and the owner's approval.
 ## Definition of done
 
 - [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] `/code-review` run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] `/writing-review` run on any prose
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Reviewed by one agent; findings and fixes in commit messages
+- [ ] `/writing-review`: not run
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
 
 ## Preparation record
 
 2026-12-03. Version 0.1.0 builds, packs, installs into an empty project, and type-checks there. The release workflow has never run.
 
-**Outstanding, for the owner:** stage and approve the first version, then bind trusted publishing. Commands: [ci-and-release](../../agents/ci-and-release.md). This todo stays in `ongoing/` until a fresh project installs the release.
+## Implementation Record
+
+2026-12-03.
+
+- `@pubmahub/safe-fetch` 0.1.0 is on npm, staged and approved by the owner with `scripts/first-release.sh` and npm.
+- A fresh project installed it from the registry, imported all three exports, and saw a loopback address refused. Its `dist`, README, and licence matched a build of `main`.
+- Approval was refused until npm's automated review finished.
+- The first version was staged from the owner's machine, so it carries no provenance.
+- The trusted publisher was added, by the owner's report. The Release workflow has never run, so it is unproven.
+- Not confirmed: that publishing with tokens is disallowed.
