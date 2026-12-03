@@ -83,6 +83,11 @@ describe("the hub's immediate answer", () => {
   const sent = () => subscribe().state;
   const record = (result: FetchResult, state = sent()) => recordHubResponse(state, state.rev, result);
 
+  test.each([202, 204, 429, 500, 503])("returns the very state it was given after %i, so a caller can skip the save", (status) => {
+    const state = sent();
+    expect(record(answer(status), state).state).toBe(state);
+  });
+
   test.each([202, 204])("waits for the check after %i", (status) => {
     expect(record(answer(status))).toMatchObject({ next: "await", state: { rev: 0 } });
   });
@@ -217,18 +222,26 @@ describe("the hub's checks", () => {
   });
 });
 
-describe("saving after the hub's answer", () => {
-  test("an answer that records nothing returns the state it was given, so a caller can skip the save", () => {
-    const { state } = subscribe();
-    for (const status of [202, 503]) {
-      expect(recordHubResponse(state, state.rev, answer(status)).state).toBe(state);
-    }
-  });
+describe("saving after the hub's immediate answer", () => {
+  /** A caller's storage as the README describes it: a write throws unless the stored revision is the expected one. */
+  function revisionCheckedStore(first: Subscription) {
+    let stored = first;
+    return {
+      load: () => stored,
+      save(next: Subscription, { onlyIfRevisionIs }: { onlyIfRevisionIs: number }) {
+        if (stored.rev !== onlyIfRevisionIs) throw new Error("the revision moved on");
+        stored = next;
+      },
+    };
+  }
 
-  test("a check that arrives before that answer is recorded moves the revision on", () => {
-    const { state } = subscribe();
-    const loadedBeforeTheCheck = state;
-    const verified = confirm(state).state!;
-    expect(verified.rev).toBeGreaterThan(loadedBeforeTheCheck.rev);
+  test("a write conditional on the loaded revision keeps a check that arrived after the load", () => {
+    const sent = subscribe().state;
+    const store = revisionCheckedStore(sent);
+    const loaded = store.load();
+    store.save(confirm(loaded).state!, { onlyIfRevisionIs: loaded.rev });
+    const recorded = recordHubResponse(loaded, sent.rev, answer(400));
+    expect(() => store.save(recorded.state, { onlyIfRevisionIs: loaded.rev })).toThrow("the revision moved on");
+    expect(store.load().active).toBeDefined();
   });
 });

@@ -1,4 +1,4 @@
-# A subscription the hub confirmed stays pending
+# A confirmed subscription stays pending
 
 | File | What it holds |
 |---|---|
