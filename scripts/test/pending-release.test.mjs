@@ -15,16 +15,16 @@ test("names the tarball as npm does", () => {
 });
 
 test("publishes a version npm does not have", () => {
-  assert.deepEqual(decide(["1.1.0"]), { release: ["scope-thing-1.2.0.tgz"], byHand: [], refused: [] });
+  assert.deepEqual(decide(["1.1.0"]), { release: ["scope-thing-1.2.0.tgz"], byHand: [], refused: [], waiting: [] });
 });
 
 test("leaves a published version alone, whatever changed since", () => {
-  assert.deepEqual(decide(["1.1.0", "1.2.0"], "1.2.0", () => true), { release: [], byHand: [], refused: [] });
+  assert.deepEqual(decide(["1.1.0", "1.2.0"], "1.2.0", () => true), { release: [], byHand: [], refused: [], waiting: [] });
 });
 
 for (const versions of [null, [], ["0.0.0-stage"]]) {
   test(`leaves the first release to the owner when npm lists ${JSON.stringify(versions)}`, () => {
-    assert.deepEqual(decide(versions), { release: [], byHand: ["@scope/thing"], refused: [] });
+    assert.deepEqual(decide(versions), { release: [], byHand: ["@scope/thing"], refused: [], waiting: [] });
   });
 }
 
@@ -39,6 +39,22 @@ for (const [why, versions, version, changed, expected] of [
     assert.match(result.refused[0], expected);
   });
 }
+
+const dependent = [
+  { name: "@scope/base", version: "1.0.0" },
+  { name: "@scope/user", version: "2.0.0", dependencies: { "@scope/base": "workspace:*" } },
+];
+const decideDependent = (baseOnNpm) => pending(dependent, { "@scope/base": baseOnNpm, "@scope/user": ["1.0.0"] }, same);
+
+test("releases a package whose workspace dependency version is on npm", () => {
+  const result = decideDependent(["1.0.0"]);
+  assert.deepEqual([result.release, result.waiting], [["scope-user-2.0.0.tgz"], []]);
+});
+
+test("holds a package back until its workspace dependency version is on npm", () => {
+  const result = decideDependent(["0.9.0"]);
+  assert.deepEqual([result.release, result.waiting], [["scope-base-1.0.0.tgz"], ["@scope/user waits for @scope/base@1.0.0"]]);
+});
 
 test("sees whether a package changed after the commit that set its version", () => {
   const repository = mkdtempSync(join(tmpdir(), "pending-"));

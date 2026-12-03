@@ -30,6 +30,10 @@ The Release workflow runs when a package's `package.json` changes on `main`, and
 - it is above every version on npm;
 - the package and its build inputs match the commit that set it.
 
+The package check installs a workspace dependency from npm when its version is there. So a change that needs newer code in a dependency must raise that dependency's version too.
+
+A package also waits while npm lacks the version of a workspace dependency it would ask for. Once that version is published, re-run all jobs.
+
 If one fails, the workflow fails, and a new version raise fixes it.
 
 To retry a failed run, choose **Re-run all jobs**, which builds the same commit and skips published versions. The workflow cannot see a staged version, so approve or reject any staged version before it runs again.
@@ -38,7 +42,7 @@ To retry a failed run, choose **Re-run all jobs**, which builds the same commit 
 |---|---|
 | `detect` | Lists the versions npm lacks and applies the three conditions; later jobs run only if a version passes |
 | `verify` | Runs `make ci` |
-| `pack` | Builds from a fresh checkout, checks the packed files, and installs each tarball into an empty project |
+| `pack` | Builds from a fresh checkout, packs with pnpm, checks the files, and installs each tarball into an empty project |
 | `publish` | Publishes the checked tarball through npm's trusted publishing, with provenance; runs no repository code |
 
 Limit the GitHub environment `npm` to deployments from `main`. Without that limit, a branch could edit the workflow's own check away and publish.

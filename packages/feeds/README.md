@@ -1,6 +1,12 @@
 # @pubmahub/feeds
 
-Parses RSS 0.9x, 1.0, and 2.0, Atom, and JSON Feed, podcasts included, on Node 24 and Cloudflare Workers. It also finds the feeds a page links to and the WebSub hubs a publisher names. It polls a feed politely. It is not yet published.
+Parses RSS 0.9x, 1.0, and 2.0, Atom, and JSON Feed, podcasts included, on Node 24 and Cloudflare Workers. It also finds the feeds a page links to and the WebSub hubs a publisher names. It polls a feed politely.
+
+```sh
+npm install @pubmahub/feeds @pubmahub/safe-fetch
+```
+
+Install `@pubmahub/safe-fetch` too: it supplies the `net` that `discoverFeeds` and `pollFeed` take.
 
 ```ts
 import { parseFeed } from "@pubmahub/feeds";
@@ -114,3 +120,11 @@ Pass bytes you have already capped, for example with `@pubmahub/safe-fetch`. In 
 ## One measurement
 
 On Node 24 on one Mac, in December 2026, a synthetic 30 MB podcast feed of 3,000 episodes took 0.17 seconds of CPU with the default limits. Peak process memory rose from 116 MB before parsing to 169 MB. Workers memory and CPU have not been measured.
+
+## Report a security problem
+
+Use [private vulnerability reporting](https://github.com/permpress/pubmahub/security/advisories/new). Do not open a public issue.
+
+## Licence
+
+MIT.

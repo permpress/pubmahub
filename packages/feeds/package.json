@@ -1,13 +1,47 @@
 {
   "name": "@pubmahub/feeds",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Parse, discover, and poll feeds",
+  "version": "0.1.0",
+  "description": "Parse, discover, and poll RSS, Atom, and JSON feeds, podcasts included. For Node and Cloudflare Workers.",
+  "keywords": [
+    "rss",
+    "atom",
+    "json-feed",
+    "podcast",
+    "websub",
+    "cloudflare-workers"
+  ],
   "license": "MIT",
+  "author": "permpress",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/permpress/pubmahub.git",
+    "directory": "packages/feeds"
+  },
+  "homepage": "https://github.com/permpress/pubmahub/tree/main/packages/feeds#readme",
+  "bugs": "https://github.com/permpress/pubmahub/issues",
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./untrusted": "./src/untrusted.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./untrusted": {
+      "types": "./dist/untrusted.d.ts",
+      "default": "./dist/untrusted.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs"
   },
   "dependencies": {
     "@pubmahub/safe-fetch": "workspace:*",
