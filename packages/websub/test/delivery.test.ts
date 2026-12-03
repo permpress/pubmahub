@@ -1,3 +1,4 @@
+import { parseFeed } from "@pubmahub/feeds";
 import { describe, expect, test } from "vitest";
 import { expirePending, handleDelivery, handleVerification, needsRenewal, prepareSubscribe, prepareUnsubscribe, recordHubResponse, type Subscription } from "../src/index.ts";
 
@@ -15,10 +16,11 @@ function confirm(state: Subscription, seconds = 36_000) {
 }
 const active = () => confirm(subscribe());
 
-async function sign(secret: string, body: string, method = "sha256") {
+async function sign(secret: string, body: string | Uint8Array<ArrayBuffer>, method = "sha256") {
   const hash = `SHA-${method.slice(3)}`;
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash }, false, ["sign"]);
-  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
+  const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, bytes));
   return `${method}=${Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
@@ -48,6 +50,20 @@ describe("signed content", () => {
   ])("is withheld with %s, and the hub is told it arrived", async (_what, make) => {
     const state = active();
     expect(await deliver(state, await make(state.active!.secret!))).toEqual({ status: 204, result: { kind: "rejected", reason: "signature" } });
+  });
+});
+
+describe("the content type of a delivery", () => {
+  test("lets the parser read the character set the hub declared", async () => {
+    const state = active();
+    const feed = '<rss version="2.0"><channel><title>Café</title></channel></rss>';
+    const body = Uint8Array.from(feed, (character) => character.charCodeAt(0)); // ISO-8859-1
+    const signature = await sign(state.active!.secret!, body);
+    const request = new Request(state.callback, { method: "POST", headers: { "content-type": "application/rss+xml; charset=iso-8859-1", "x-hub-signature": signature }, body });
+    const { result } = await handleDelivery(request, state, NOW, { maxBytes: 1000 });
+    if (result.kind !== "delivery") throw new Error(`expected a delivery, got ${result.kind}`);
+    const headers = new Headers({ "content-type": result.contentType });
+    expect(await parseFeed({ bytes: result.bytes, headers, url: state.topic })).toMatchObject({ ok: true, feed: { title: "Café" } });
   });
 });
 
