@@ -32,6 +32,11 @@ out="$(mktemp -d)"
 node scripts/check-package.mjs --out "$out"
 tarball="$out/$(printf '%s' "$name" | sed 's/^@//; s#/#-#')-$version.tgz"
 [ -f "$tarball" ] || die "no checked tarball for $name@$version"
+# A package asking for a version npm lacks could not be installed.
+for dependency in $(tar -xOzf "$tarball" package/package.json |
+  node -e 'const m=JSON.parse(require("fs").readFileSync(0)); for (const [n,v] of Object.entries(m.dependencies??{})) if (n.startsWith("@pubmahub/")) console.log(`${n}@${v}`)'); do
+  [ -n "$(npm view "$dependency" version 2>/dev/null || true)" ] || die "publish $dependency first"
+done
 echo
 echo "Checked tarball: $tarball"
 tar -tzf "$tarball"

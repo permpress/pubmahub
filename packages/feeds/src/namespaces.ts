@@ -16,14 +16,14 @@ const KNOWN: ReadonlyArray<readonly [key: string, ...uris: string[]]> = [
 ];
 
 /** Publishers write these names with either scheme, so the scheme does not distinguish them. */
-const comparable = (uri: string) => uri.trim().toLowerCase().replace(/^https:/, "http:");
+const normalizeUri = (uri: string) => uri.trim().toLowerCase().replace(/^https:/, "http:");
 
-const BY_URI = new Map(KNOWN.flatMap(([key, ...uris]) => uris.map((uri) => [comparable(uri), key] as const)));
+const BY_URI = new Map(KNOWN.flatMap(([key, ...uris]) => uris.map((uri) => [normalizeUri(uri), key] as const)));
 const KEYS = new Set(KNOWN.map(([key]) => key));
 
 /** The key for a declared namespace; unknown namespaces keep their address. */
 export function keyForUri(uri: string): string {
-  return BY_URI.get(comparable(uri)) ?? uri;
+  return BY_URI.get(normalizeUri(uri)) ?? uri;
 }
 
 /** The key for a prefix nobody declared: common ones are recognised. */

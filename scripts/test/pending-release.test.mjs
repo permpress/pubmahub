@@ -40,16 +40,21 @@ for (const [why, versions, version, changed, expected] of [
   });
 }
 
-for (const [onNpm, expected] of [[["1.0.0"], { release: ["scope-user-2.0.0.tgz"], waiting: [] }], [["0.9.0"], { release: ["scope-base-1.0.0.tgz"], waiting: ["@scope/user"] }]]) {
-  test(`with a dependency npm lists as ${onNpm}, releases ${expected.release}`, () => {
-    const manifests = [
-      { name: "@scope/base", version: "1.0.0" },
-      { name: "@scope/user", version: "2.0.0", dependencies: { "@scope/base": "workspace:*" } },
-    ];
-    const result = pending(manifests, { "@scope/base": onNpm, "@scope/user": ["1.0.0"] }, same);
-    assert.deepEqual({ release: result.release, waiting: result.waiting }, expected);
-  });
-}
+const dependent = [
+  { name: "@scope/base", version: "1.0.0" },
+  { name: "@scope/user", version: "2.0.0", dependencies: { "@scope/base": "workspace:*" } },
+];
+const decideDependent = (baseOnNpm) => pending(dependent, { "@scope/base": baseOnNpm, "@scope/user": ["1.0.0"] }, same);
+
+test("releases a package whose workspace dependency version is on npm", () => {
+  const result = decideDependent(["1.0.0"]);
+  assert.deepEqual([result.release, result.waiting], [["scope-user-2.0.0.tgz"], []]);
+});
+
+test("holds a package back until its workspace dependency version is on npm", () => {
+  const result = decideDependent(["0.9.0"]);
+  assert.deepEqual([result.release, result.waiting], [["scope-base-1.0.0.tgz"], ["@scope/user waits for @scope/base@1.0.0"]]);
+});
 
 test("sees whether a package changed after the commit that set its version", () => {
   const repository = mkdtempSync(join(tmpdir(), "pending-"));
