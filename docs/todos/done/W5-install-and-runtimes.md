@@ -94,4 +94,4 @@ None beyond the plan's.
 
 **Checked on 2026-12-03:** `bun add` and `pnpm add` installed the published packages into empty projects, and the imports loaded. In Chrome, on a local build: the choice moved by arrow key; copying with a stand-in clipboard gave the shown command; pages at 360px and 1280px had no sideways scroll; and in a frame with scripts off, the choice still switched commands.
 
-**Published site, 2026-12-03, at `9984e24`:** the deploy succeeded, and all 23 published files matched a local build byte for byte. That build's packages page holds three install choices and three "Where it runs" sections.
+**Published site, 2026-12-03, at `9984e24`:** the deploy succeeded, and all 23 published files matched a local build byte for byte. That build has seven install blocks, on the home page, three chapters, and the packages page, and each offers npm, pnpm, and Bun. The packages page says where each of the three packages runs.
