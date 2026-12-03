@@ -1,10 +1,10 @@
 import { CHAPTERS } from "./chapters.mjs";
-import { escapeHtml } from "./highlight.mjs";
+import { escapeHtml } from "./html.mjs";
 import { REPOSITORY_URL } from "./markdown.mjs";
 
 const FONTS_URL = "https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap";
 
-const SECTIONS = [
+const NAV_LINKS = [
   { id: "guide", label: "The guide", path: `guide/${CHAPTERS[0].slug}.html` },
   { id: "packages", label: "Packages", path: "packages.html" },
   { id: "security", label: "Security", path: "security.html" },
@@ -14,9 +14,9 @@ const SECTIONS = [
  * Wraps a page body in the shared document and header. `root` is the relative path from the page to
  * the site's top folder, so that the site works under any address.
  */
-export function page({ title, description, root, section, body }) {
-  const links = SECTIONS.map(({ id, label, path }) => {
-    const current = id === section ? ' aria-current="true"' : "";
+export function page({ title, description, root, currentNavId, body }) {
+  const links = NAV_LINKS.map(({ id, label, path }) => {
+    const current = id === currentNavId ? ' aria-current="true"' : "";
     return `<a href="${root}${path}"${current}>${label}</a>`;
   }).join("\n");
   return `<!doctype html>
@@ -27,7 +27,7 @@ export function page({ title, description, root, section, body }) {
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${FONTS_URL.replaceAll("&", "&amp;")}">
+<link rel="stylesheet" href="${escapeHtml(FONTS_URL)}">
 <link rel="stylesheet" href="${root}style.css">
 </head>
 <body>

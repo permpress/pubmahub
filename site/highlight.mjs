@@ -1,3 +1,5 @@
+import { escapeHtml } from "./html.mjs";
+
 // Colours the few kinds of token the docs need. A full highlighter would be a large dependency.
 const TOKEN = new RegExp(
   [
@@ -9,10 +11,6 @@ const TOKEN = new RegExp(
     .join("|"),
   "g",
 );
-
-export function escapeHtml(text) {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
 
 /** Returns TypeScript source as HTML, with comments, strings, and keywords wrapped in classed spans. */
 export function highlightTypeScript(source) {

@@ -1,5 +1,6 @@
 import { Marked, lexer } from "marked";
-import { escapeHtml, highlightTypeScript } from "./highlight.mjs";
+import { highlightTypeScript } from "./highlight.mjs";
+import { escapeHtml } from "./html.mjs";
 
 export const REPOSITORY_URL = "https://github.com/permpress/pubmahub";
 
@@ -29,7 +30,7 @@ export function readSections(markdown, file) {
   return sections;
 }
 
-export function headingId(text) {
+function headingId(text) {
   return text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

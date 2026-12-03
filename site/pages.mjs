@@ -8,8 +8,8 @@ import { page, singleColumn } from "./layout.mjs";
  */
 export function chapterPage(chapter, packages) {
   const index = CHAPTERS.indexOf(chapter);
-  const { name, file, sections } = packages.get(chapter.packageName);
-  const reference = chapter.sections.map((heading) => {
+  const { name: packageName, file, sections } = packages.get(chapter.packageFolder);
+  const reference = chapter.headings.map((heading) => {
     if (!sections.has(heading)) {
       throw new Error(`${file} has no "## ${heading}" heading, which the "${chapter.name}" chapter needs`);
     }
@@ -18,7 +18,7 @@ export function chapterPage(chapter, packages) {
   const body = `<div class="guide">
 ${chapterList(chapter)}
 <main id="content">
-<p class="kicker">CHAPTER ${index + 1} · ${name}</p>
+<p class="kicker">CHAPTER ${index + 1} · ${packageName}</p>
 <h1>${chapter.title} <span>${chapter.titleAccent}</span></h1>
 <p class="lede">${chapter.lede}</p>
 ${renderMarkdown(reference.join(""), file)}
@@ -28,7 +28,7 @@ ${previousAndNext(index)}
 ${chapter.notes.map((note) => `<div>${note}</div>`).join("\n")}
 </aside>
 </div>`;
-  return page({ title: `${chapter.name} · pubmahub`, description: chapter.lede, root: "../", section: "guide", body });
+  return page({ title: `${chapter.name} · pubmahub`, description: chapter.lede, root: "../", currentNavId: "guide", body });
 }
 
 function chapterList(currentChapter) {
@@ -55,7 +55,7 @@ function previousAndNext(index) {
 export function packagesPage(packages) {
   const entries = [...packages].map(([folder, { name, version, file, sections }]) => {
     const [summary] = sections.get(INTRO).trim().split("\n\n");
-    const chapterLinks = CHAPTERS.filter((chapter) => chapter.packageName === folder)
+    const chapterLinks = CHAPTERS.filter((chapter) => chapter.packageFolder === folder)
       .map((chapter) => `<a href="guide/${chapter.slug}.html">${chapter.name}</a>`)
       .join(" · ");
     return `<h2 id="${folder}">${name}</h2>
@@ -65,7 +65,7 @@ ${codeBlock(`npm install ${name}`, "sh")}
 <p>In the guide: ${chapterLinks}</p>`;
   });
   const body = singleColumn(`<h1>Three <span>packages</span></h1>\n${entries.join("\n")}`);
-  return page({ title: "Packages · pubmahub", description: "The three pubmahub packages and how to install them.", root: "", section: "packages", body });
+  return page({ title: "Packages · pubmahub", description: "The three pubmahub packages and how to install them.", root: "", currentNavId: "packages", body });
 }
 
 /** `policy` is the sections of SECURITY.md. */
@@ -78,7 +78,7 @@ ${renderMarkdown(policy.get(INTRO), "SECURITY.md")}
 <li><a href="guide/read-it.html#treat-everything-as-untrusted">Treat everything a feed says as untrusted.</a></li>
 <li><a href="guide/receive-and-renew.html#protect-the-callback">Protect each callback address.</a></li>
 </ul>`);
-  return page({ title: "Security · pubmahub", description: "How to report a security problem, and the limits to know.", root: "", section: "security", body });
+  return page({ title: "Security · pubmahub", description: "How to report a security problem, and the limits to know.", root: "", currentNavId: "security", body });
 }
 
 export function homePage() {
@@ -88,5 +88,5 @@ export function homePage() {
 <ol>
 ${chapters.join("\n")}
 </ol>`);
-  return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push.", root: "", section: "home", body });
+  return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push.", root: "", body });
 }
