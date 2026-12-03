@@ -24,9 +24,9 @@ ${chapterList(chapter)}
 <h1>${chapter.title} <span>${chapter.titleAccent}</span></h1>
 <p class="lede">${chapter.lede}</p>
 </div>
-<aside aria-label="Side notes">
+<section class="notes" aria-label="Side notes">
 ${chapter.notes.map((note) => `<div>${note}</div>`).join("\n")}
-</aside>
+</section>
 <div class="reference">
 ${renderMarkdown(reference.join("\n\n"), file)}
 ${previousAndNext(index)}

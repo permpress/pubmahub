@@ -15,17 +15,18 @@ export function readSections(markdown, file) {
   const sections = new Map([[INTRO, ""]]);
   let heading = INTRO;
   let hasTitle = false;
-  for (const token of lexer(markdown)) {
+  const tokens = lexer(markdown);
+  // A reference definition, wherever it sits, would be left behind in one section while others use it.
+  if (Object.keys(tokens.links).length > 0) {
+    throw new Error(`${file} uses a reference-style link; write the address inline`);
+  }
+  for (const token of tokens) {
     if (token.type === "heading" && token.depth === 1) {
       if (hasTitle) {
         throw new Error(`${file} has a second "#" heading, "${token.text}"; the site expects only the title`);
       }
       hasTitle = true;
       continue;
-    }
-    // A reference definition would be left behind in one section while others use it.
-    if (token.type === "def") {
-      throw new Error(`${file} uses a reference-style link; write the address inline`);
     }
     if (token.type === "heading" && token.depth === 2) {
       heading = token.text;
@@ -57,21 +58,6 @@ const LINK_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
 export function renderMarkdown(markdown, file) {
   const fileUrl = `${REPOSITORY_URL}/blob/main/${file}`;
   const marked = new Marked({
-    walkTokens(token) {
-      if (token.type === "html") {
-        throw new Error(`${file} holds raw HTML, which the site does not publish: ${token.raw.trim()}`);
-      }
-      if (token.type === "image") {
-        throw new Error(`${file} holds an image, which the site cannot serve yet: ${token.href}`);
-      }
-      if (token.type === "link") {
-        const target = new URL(token.href, fileUrl);
-        if (!LINK_PROTOCOLS.has(target.protocol)) {
-          throw new Error(`${file} links to ${token.href}, which the site does not allow`);
-        }
-        token.href = target.href;
-      }
-    },
     renderer: {
       heading({ tokens, depth, text }) {
         return `<h${depth} id="${headingId(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
@@ -82,8 +68,32 @@ export function renderMarkdown(markdown, file) {
     },
   });
   // A wide table scrolls inside its own box instead of widening the page.
+  const tokens = marked.lexer(markdown);
+  // Checked before rendering: marked would add a request to report errors thrown while it parses.
+  marked.walkTokens(tokens, (token) => checkAndResolveToken(token, file, fileUrl));
   // The box takes focus, so that a keyboard can scroll it.
-  return marked.parse(markdown).replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
+  return marked.parser(tokens).replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
+}
+
+/** Throws for a token the site must not publish, and makes a link's address absolute. */
+function checkAndResolveToken(token, file, fileUrl) {
+  if (token.type === "html") {
+    throw new Error(`${file} holds raw HTML, which the site does not publish: ${token.raw.trim()}`);
+  }
+  if (token.type === "image") {
+    throw new Error(`${file} holds an image, which the site cannot serve yet: ${token.href}`);
+  }
+  if (token.type !== "link") {
+    return;
+  }
+  if (!URL.canParse(token.href, fileUrl)) {
+    throw new Error(`${file} has a link that is not a valid address: ${token.href}`);
+  }
+  const target = new URL(token.href, fileUrl);
+  if (!LINK_PROTOCOLS.has(target.protocol)) {
+    throw new Error(`${file} links to ${token.href}, which the site does not allow`);
+  }
+  token.href = target.href;
 }
 
 const TYPESCRIPT_LANGUAGES = new Set(["ts", "typescript", "js"]);

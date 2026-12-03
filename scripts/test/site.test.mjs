@@ -48,6 +48,18 @@ for (const [what, markdown, message] of [
   });
 }
 
+test("a refusal ends with its own message", () => {
+  assert.throws(() => renderMarkdown("<b>x</b>", "x.md"), { message: "x.md holds raw HTML, which the site does not publish: <b>" });
+});
+
+test("a link that is not a valid address is refused by file", () => {
+  assert.throws(() => renderMarkdown("[x](http://[bad)", "x.md"), { message: "x.md has a link that is not a valid address: http://[bad" });
+});
+
+test("a reference definition inside a quote is refused", () => {
+  assert.throws(() => readSections("> [a]: https://example.com\n\n## B\n\n[a]\n", "x.md"), /uses a reference-style link/);
+});
+
 test("a second title and a reference-style link are refused", () => {
   assert.throws(() => readSections("# One\n\n# Two\n", "x.md"), /x\.md has a second "#" heading, "Two"/);
   assert.throws(() => readSections("[a]\n\n[a]: https://example.com\n", "x.md"), /x\.md uses a reference-style link/);

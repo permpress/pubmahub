@@ -94,16 +94,16 @@ th { font: 12px var(--code-font); color: var(--ink-muted); border-bottom-color: 
 .opening, .reference { grid-column: 1; }
 .reference > h2:first-child { margin-top: 20px; }
 
-aside { grid-column: 2; grid-row: 1 / span 2; align-self: start; display: flex; flex-direction: column; gap: 28px; padding-top: 190px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
-aside div { padding-top: 10px; border-top: 1px solid var(--rule); }
-aside div:first-child { border-top: 2px solid var(--accent); }
+.notes { grid-column: 2; grid-row: 1 / span 2; align-self: start; display: flex; flex-direction: column; gap: 28px; padding-top: 190px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.notes div { padding-top: 10px; border-top: 1px solid var(--rule); }
+.notes div:first-child { border-top: 2px solid var(--accent); }
 
 .turn { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--rule); font: 22px var(--heading-font); }
 
 @media (max-width: 1100px) {
   .guide { grid-template-columns: 200px minmax(0, 672px); }
   .guide main { grid-template-columns: minmax(0, 1fr); }
-  aside { grid-column: 1; grid-row: auto; gap: 16px; padding-top: 0; }
+  .notes { grid-column: 1; grid-row: auto; gap: 16px; padding-top: 0; }
 }
 
 @media (max-width: 760px) {
