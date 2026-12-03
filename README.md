@@ -10,6 +10,10 @@ TypeScript packages for working with feeds (RSS, Atom, JSON Feed, and podcasts) 
 
 The design and order of work are in [the plan](docs/plans/shared-feed-packages.md).
 
+## The docs site
+
+`make site` builds it into `site/dist/`. Its guide chapters come from sections of the package READMEs, chosen by heading, so renaming a heading means updating `site/chapters.mjs`.
+
 ## Work on it
 
 You need Node.js 24 and pnpm.

@@ -5,6 +5,7 @@
 | `packages/` | Published TypeScript packages; `safe-fetch` guards outbound requests; `feeds` reads, discovers, and polls feeds; `websub` subscribes to hubs and receives deliveries |
 | `package.json`, `pnpm-lock.yaml` | Private workspace root and development dependencies (pnpm) |
 | `pnpm-workspace.yaml`, `vitest.config.mts`, `tsconfig*.json` | Workspace, test, and type settings |
+| `site/` | The docs site: a build script, page templates, and the stylesheet; it writes `site/dist/` |
 | `tools/live-test/` | A temporary Worker for checking the packages against a real hub |
 | `docs/` | Everything written down; see [docs/README.md](../README.md) |
 | `scripts/` | Repo tooling: todo, doc-index, fact-log and package checks; package build; bare-clone and worktree helpers |
