@@ -1,6 +1,6 @@
 # @pubmahub/feeds
 
-Parses RSS 0.9x, 1.0, and 2.0, Atom, and JSON Feed, podcasts included, on Node 24 and Cloudflare Workers. It is not yet published. Discovery and polling are planned.
+Parses RSS 0.9x, 1.0, and 2.0, Atom, and JSON Feed, podcasts included, on Node 24 and Cloudflare Workers. It also finds the feeds a page links to and the WebSub hubs a publisher names. It is not yet published, and polling is planned.
 
 ```ts
 import { parseFeed } from "@pubmahub/feeds";
@@ -11,6 +11,23 @@ else for (const item of result.items) console.log(item.id, item.title);
 ```
 
 Bad input is reported in the result. A `url` that is not an absolute web address, or a negative `maxItems`, throws.
+
+## Find feeds and hubs
+
+```ts
+import { discoverFeeds, discoverHubs } from "@pubmahub/feeds";
+
+const found = await discoverFeeds("https://example.com/", net); // net as for safeFetch
+if (found.ok) console.log(found.feeds);
+
+const { hubs, self, source } = discoverHubs({ bytes, headers: response.headers, url: response.url });
+```
+
+`discoverFeeds` fetches the address with `@pubmahub/safe-fetch`. A feed at that address is returned itself. Otherwise you get up to 20 feeds that the page's head links as RSS, Atom, or JSON Feed. A failed request or an error status returns `ok: false`, so you can tell it from a page without feeds.
+
+`discoverHubs` reads a response you already have. If the `Link` header names a hub, its hubs and topic address are used. Otherwise they come from the feed, or from the head of an HTML page, with the header's topic address as a fallback.
+
+Both look only at the head of a page, and stop after 2,000 elements. Common paths such as `/feed` are not guessed. Page text is decoded as UTF-8 unless the headers or a byte order mark say otherwise.
 
 ## Treat everything as untrusted
 

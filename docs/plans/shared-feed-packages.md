@@ -85,7 +85,8 @@ interface Item {
 }
 parseFeed(input: { bytes: Uint8Array; headers?: Headers; url: string; maxItems?: number }):
   Promise<{ ok: true; feed: FeedInfo; items: Item[]; warnings: string[] } | { ok: false; error: string }>;
-discoverFeeds(siteUrl: string, net: Net): Promise<{ url: string; title?: string; format?: string }[]>;
+discoverFeeds(siteUrl: string, net: Net): Promise<
+  { ok: true; feeds: { url: string; title?: string; format: "rss" | "atom" | "json" }[] } | { ok: false; error: string }>;
 discoverHubs(input: { bytes: Uint8Array; headers: Headers; url: string }):
   { self?: string; hubs: string[]; source: "header" | "document" | "none" };
 
