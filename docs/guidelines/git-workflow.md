@@ -35,13 +35,20 @@ Conventional Commits: `type(scope): summary`. Summary is imperative, lowercase, 
 - Docs change in the same PR as the code.
 - Claim a todo by opening the PR at once, with a first commit that moves the todo to `ongoing/` marked `[skip ci]`.
 
-## Review
+## Every PR gets two review rounds
 
-1. `/code-review high <PR#>` without `--comment`, so findings stay out of PR comments.
+Owner's rule, 2026-12-03.
+
+1. `/code-review high <PR#>` on the Opus model, without `--comment`, so findings stay out of PR comments.
 2. Fix findings in new commits; each message lists the findings it fixes. A regression test for a finding should fail on the pre-fix code.
-3. More than 6 confirmed findings: run a second, lower-effort review. A finding shown false does not count.
-4. Prose changes: `/writing-review` after the code is final. If a prose fix changed code, run one more low review, then stop; further findings go in the PR description as follow-ups.
-5. Reviewer order: correctness and safety, API surface, boundaries, tests, then docs and style. Leave to tools what a tool can enforce.
+3. Run a second review on the fixed code: **medium** if the first confirmed 7 or more findings, **low** if it confirmed fewer. A finding shown false does not count.
+4. Fix the second round's findings, then stop. List anything left in the PR description as follow-ups.
+
+Review correctness and safety first, then API surface, boundaries, tests, docs, and style. Leave to tools what a tool can enforce.
+
+## All copy is written and reviewed with the writing skills
+
+Owner's rule, 2026-12-03. Draft any prose a person will read with `/writing`: docs, READMEs, PR descriptions, and user-facing messages. After the code is final, review that copy with `/writing-review` and fix its findings. The review is in addition to the code review.
 
 ## Squash-merge with an explicit body
 

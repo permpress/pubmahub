@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 // `portable` names the exports that must run where Node modules do not exist.
-const PACKAGES = [{ directory: "packages/safe-fetch", portable: [".", "./workers"] }];
+export const PACKAGES = [{ directory: "packages/safe-fetch", portable: [".", "./workers"] }];
 const REQUIRED = ["LICENSE", "README.md", "package.json"];
 const BUILT = /^dist\/[\w.-]+(\/[\w.-]+)*\.(js|d\.ts)$/;
 const NOT_BUILT = /(^|\/)(test|tests|fixtures|__tests__)\/|\.(test|spec)\./;

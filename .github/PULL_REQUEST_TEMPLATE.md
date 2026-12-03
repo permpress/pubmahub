@@ -12,5 +12,5 @@
 
 - [ ] `make check` and `make test` green
 - [ ] Docs updated in this PR (`docs/agents/`, indexes, plan, ADR status)
-- [ ] `/code-review` run; findings and fixes in commit messages
-- [ ] `/writing-review` run on any prose
+- [ ] `/code-review high` on Opus, then a medium or low second round; findings and fixes in commit messages
+- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`

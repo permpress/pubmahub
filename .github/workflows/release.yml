@@ -1,7 +1,11 @@
 name: Release
 
-# Stages a version on npm. Nothing becomes installable until a maintainer approves it with 2FA.
+# Publishes any package version on main that npm does not have. No approval is asked for:
+# merging a raised version is the release.
 on:
+  push:
+    branches: [main]
+    paths: ["packages/*/package.json"]
   workflow_dispatch:
 
 permissions:
@@ -16,9 +20,24 @@ defaults:
     shell: bash
 
 jobs:
+  detect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pending: ${{ steps.pending.outputs.pending }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version-file: .nvmrc, package-manager-cache: false }
+      - id: pending
+        run: node scripts/pending-release.mjs
+
   # The whole test toolchain runs here, so nothing built in this job is published.
   verify:
-    if: github.ref == 'refs/heads/main'
+    needs: detect
+    if: needs.detect.outputs.pending != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -43,11 +62,12 @@ jobs:
         with: { node-version-file: .nvmrc, package-manager-cache: false }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: node scripts/check-package.mjs --out release
+      - run: node scripts/pending-release.mjs --prune release
       - uses: actions/upload-artifact@v7.0.2
         with: { name: tarballs, path: release/*.tgz, if-no-files-found: error }
 
   # Runs no repository code: it only hands the checked tarball to npm.
-  stage:
+  publish:
     needs: pack
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -61,5 +81,5 @@ jobs:
         with: { node-version: 24, registry-url: "https://registry.npmjs.org", package-manager-cache: false }
       - run: |
           for tarball in release/*.tgz; do
-            npm stage publish "./$tarball" --access public
+            npm publish "./$tarball" --access public
           done

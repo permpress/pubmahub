@@ -1,6 +1,6 @@
 # Writing docs
 
-Applies to any prose a human reads. Draft with the `/writing` skill; review with `/writing-review`. Write "ADR (architecture decision record)" at first use in a file.
+Applies to any prose a human reads. **MUST** draft with the `/writing` skill and review with `/writing-review` before merging (owner's rule, 2026-12-03). Write "ADR (architecture decision record)" at first use in a file.
 
 - **MUST** make headings state the rule or claim ("Every PR gets two review rounds"), not a topic ("Review"). Index READMEs and templates may use topic labels.
 - **MUST** keep titles and descriptions to 160 characters or fewer, sentences to 40 words or fewer, paragraphs to 100 words or fewer.

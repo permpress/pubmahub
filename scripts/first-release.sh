@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publishes the first version of a package. Run it yourself: it signs in to npm and asks
-# for your second factor. Later versions go through the Release workflow.
+# for your second factor. The Release workflow publishes later versions on its own.
 #   scripts/first-release.sh [package-directory]
 #   DRY_RUN=1 scripts/first-release.sh     # stop before touching your npm account
 set -euo pipefail
@@ -66,6 +66,6 @@ cat <<NEXT
 
 Published. Now, in the package's settings on npmjs.com:
   1. Add a trusted publisher: repository permpress/pubmahub, workflow release.yml,
-     environment npm, allowed to stage only. Its first publish is expected within two days.
+     environment npm, allowed to run npm publish. Its first publish is expected within two days.
   2. Require two-factor authentication and disallow tokens.
 NEXT
