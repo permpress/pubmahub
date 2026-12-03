@@ -4,7 +4,7 @@
 |---|---|
 | ID | `W4` |
 | Status | `ongoing` |
-| Plan | [plan](../../plans/docs-site-reading-aids.md), D1 to D3 |
+| Plan | [plan](../../plans/docs-site-reading-aids.md), D1 to D4 |
 | Depends on | W3 |
 | ADRs | 0006 |
 | Branch | `feat/w4-reading-aids` |
@@ -14,7 +14,7 @@
 
 ## Goal
 
-The highlighter marks more kinds of token, code blocks have a copy button, and the site publishes its documentation as text for language models.
+The highlighter marks more kinds of token in the colours the owner chose, code blocks have a copy button, the site publishes its documentation as text for language models, and it carries the chosen logo.
 
 ## Context
 
@@ -22,15 +22,16 @@ The [plan](../../plans/docs-site-reading-aids.md) holds the decisions.
 
 ## Scope
 
-**In scope:** the highlighter, the copy buttons, `llms.txt`, `llms-full.txt`, chapter Markdown files, and links to them.
+**In scope:** the highlighter, the token colours (T2), the copy buttons, `llms.txt`, `llms-full.txt`, chapter Markdown files and links to them, and the logo and icons (L4).
 
-**Out of scope:** how the tokens look, which waits for the owner's choice between mock-ups; search; a dark theme; and highlighting inside the Markdown files.
+**Out of scope:** search; a dark theme; and highlighting inside the Markdown files.
 
 ## Target files
 
 | File | Change |
 |---|---|
-| `site/highlight.mjs`, `site/style.css` | More kinds of token, and shell blocks, in the present look |
+| `site/highlight.mjs`, `site/style.css` | More kinds of token, shell blocks, and their colours |
+| `site/logo.svg`, `site/favicon.svg`, `site/apple-touch-icon.png` | (new) the mark |
 | `site/copy.js` | (new) copy buttons |
 | `site/llms.mjs` | (new) the text files |
 | `site/build.mjs`, `site/layout.mjs`, `site/pages.mjs`, `site/markdown.mjs` | Write and link them |
@@ -39,7 +40,8 @@ The [plan](../../plans/docs-site-reading-aids.md) holds the decisions.
 ## Steps
 
 - [ ] Extend the highlighter, test first.
-- [ ] Keep the present look for keywords, strings, and comments.
+- [ ] Colour the kinds of token as in T2.
+- [ ] Add the logo to the header, and the two icons to every page.
 - [ ] Add the copy buttons, and say when copying succeeds or fails.
 - [ ] Write the text files, with every link absolute.
 - [ ] Check the pages in a browser at desktop and phone widths, and by keyboard.

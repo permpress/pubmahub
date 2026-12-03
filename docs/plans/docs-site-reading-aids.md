@@ -9,7 +9,7 @@
 
 ## 1. Goal
 
-A reader copies a code block with one press, and can later tell its parts apart at a glance. A language model, or a person working with one, reads the same documentation as plain text.
+A reader copies a code block with one press, and tells its parts apart at a glance. A language model, or a person working with one, reads the same documentation as plain text.
 
 ## 2. What the system does today
 
@@ -23,17 +23,16 @@ As of December 2026, the [llms.txt proposal](https://llmstxt.org/) (version 2.1)
 
 The owner asked for syntax highlighting, copying of code blocks, and "llm txt files" (2026-12-03). The choices below are the building agent's, which the owner may change.
 
-- **D1. Extend our own highlighter; the owner chooses how its tokens look.** The owner asked to be shown designs (2026-12-03), so W4 keeps the site's present colours. It gains numbers, constants, type names, and function calls, and it marks shell blocks. A highlighting library would be a larger dependency than the site's few code blocks need.
+- **D1. Extend our own highlighter, in the look the owner chose.** The owner asked to be shown designs (2026-12-03) and chose "T2", Spot colours, from five: one hue for each kind of token on the pink panel. The highlighter gains numbers, constants, type names, and function calls, and it marks shell blocks. A highlighting library would be a larger dependency than the site's few code blocks need.
 - **D2. A script adds each copy button.** Without JavaScript the pages stay as they are.
 - **D3. The build writes `llms.txt`, `llms-full.txt`, and one Markdown file for each chapter,** from the same sources as the pages. `llms.txt` is the index; `llms-full.txt` holds the three READMEs and the security policy.
+- **D4. The site takes the mark the owner chose.** The owner asked for logo and favicon options and chose "L4", a feed in a scalloped stamp, from four (2026-12-03). The owner then asked for both choices to be built.
 
 ## 5. Order of work
 
 | Todo | Delivers | Depends on |
 |---|---|---|
-| W4 | The highlighter's new kinds of token, copy buttons, and the text files | None |
-
-The chosen token look follows in its own todo.
+| W4 | The highlighter's new kinds of token and their colours, copy buttons, the text files, and the logo | None |
 
 ## 6. Risks and open questions
 
