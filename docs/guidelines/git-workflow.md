@@ -68,6 +68,6 @@ scripts/worktree-clean.sh feat/b2a-login-form   # refuses unless the PR is MERGE
 
 `git worktree list` should show only live work.
 
-## Releases
+## A raised version on main is a release
 
-The project publishes none. See [ci-and-release.md](../agents/ci-and-release.md).
+How releases work, and what the workflow refuses: [ci-and-release.md](../agents/ci-and-release.md).

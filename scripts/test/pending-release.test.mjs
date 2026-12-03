@@ -1,23 +1,64 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { pending, tarballName } from "../pending-release.mjs";
+import { changedSince, pending, tarballName } from "../pending-release.mjs";
 
 const manifest = { name: "@scope/thing", version: "1.2.0" };
+const same = () => false;
+const decide = (versions, version = "1.2.0", changed = same) => pending([{ ...manifest, version }], { "@scope/thing": versions }, changed);
 
 test("names the tarball as npm does", () => {
   assert.equal(tarballName(manifest), "scope-thing-1.2.0.tgz");
 });
 
 test("publishes a version npm does not have", () => {
-  assert.deepEqual(pending([manifest], { "@scope/thing": ["1.1.0"] }), { release: ["scope-thing-1.2.0.tgz"], byHand: [] });
+  assert.deepEqual(decide(["1.1.0"]), { release: ["scope-thing-1.2.0.tgz"], byHand: [], refused: [] });
 });
 
-test("leaves a published version alone", () => {
-  assert.deepEqual(pending([manifest], { "@scope/thing": ["1.1.0", "1.2.0"] }), { release: [], byHand: [] });
+test("leaves a published version alone, whatever changed since", () => {
+  assert.deepEqual(decide(["1.1.0", "1.2.0"], "1.2.0", () => true), { release: [], byHand: [], refused: [] });
 });
 
 for (const versions of [null, [], ["0.0.0-stage"]]) {
   test(`leaves the first release to the owner when npm lists ${JSON.stringify(versions)}`, () => {
-    assert.deepEqual(pending([manifest], { "@scope/thing": versions }), { release: [], byHand: ["@scope/thing"] });
+    assert.deepEqual(decide(versions), { release: [], byHand: ["@scope/thing"], refused: [] });
   });
 }
+
+for (const [why, versions, version, changed, expected] of [
+  ["a prerelease", ["1.1.0"], "1.2.0-rc.1", same, /prerelease/],
+  ["a version below one npm has", ["1.10.0"], "1.9.0", same, /below 1\.10\.0/],
+  ["a package changed after its version", ["1.1.0"], "1.2.0", () => true, /raise the version again/],
+]) {
+  test(`refuses ${why}`, () => {
+    const result = decide(versions, version, changed);
+    assert.deepEqual(result.release, []);
+    assert.match(result.refused[0], expected);
+  });
+}
+
+test("sees whether a package changed after the commit that set its version", () => {
+  const repository = mkdtempSync(join(tmpdir(), "pending-"));
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: repository });
+  const commit = (file, text) => {
+    writeFileSync(join(repository, file), text);
+    git("add", "-A");
+    git("commit", "-qm", file);
+  };
+  try {
+    git("init", "-q");
+    mkdirSync(join(repository, "pkg"));
+    commit("pkg/package.json", '{\n  "version": "1.0.0"\n}\n');
+    commit("pkg/package.json", '{\n  "version": "1.1.0"\n}\n');
+    commit("elsewhere", "x");
+    assert.equal(changedSince(repository, "pkg", "1.1.0"), false);
+    assert.equal(changedSince(repository, "pkg", "9.9.9"), true);
+    commit("pkg/code.js", "x");
+    assert.equal(changedSince(repository, "pkg", "1.1.0"), true);
+  } finally {
+    rmSync(repository, { recursive: true, force: true });
+  }
+});

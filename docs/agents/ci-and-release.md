@@ -24,14 +24,18 @@ Merging a raised package version into `main` publishes it to npm without further
 
 ### CI publishes every later version
 
-The Release workflow runs when a package's `package.json` changes on `main`, and can be started by hand.
+The Release workflow runs when a package's `package.json` changes on `main`, and can be started by hand. It publishes only a plain `x.y.z` version above those on npm, from a package unchanged since the commit that set the version. Otherwise it fails; raise the version again.
+
+To retry a failed run, rerun it, so that it builds the same commit. A version that is staged on npm and not yet approved does not show as published: approve or reject it before the workflow runs again.
 
 | Job | What it does |
 |---|---|
-| `detect` | Lists versions that npm does not have; the other jobs run only if there is one |
+| `detect` | Lists versions that npm lacks and refuses unsafe ones; the other jobs run only if something may publish |
 | `verify` | Runs `make ci` |
 | `pack` | Builds from a fresh checkout, checks the packed files, and installs each tarball into an empty project |
 | `publish` | Publishes the checked tarball through npm's trusted publishing, with provenance; runs no repository code |
+
+The GitHub environment `npm` must allow deployments from `main` only. The check in the workflow file alone could be edited away on a branch.
 
 Each package needs a trusted publisher in its npm settings: repository `permpress/pubmahub`, workflow `release.yml`, environment `npm`, **allowed to run `npm publish`**. Require two-factor authentication and disallow tokens. npm expects a new trusted publisher's first publish within two days. Source: npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers) documentation, read 2026-12-03.
 

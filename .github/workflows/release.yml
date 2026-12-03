@@ -28,7 +28,7 @@ jobs:
       pending: ${{ steps.pending.outputs.pending }}
     steps:
       - uses: actions/checkout@v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-node@v7.1.0
         with: { node-version-file: .nvmrc, package-manager-cache: false }
       - id: pending
@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7.1.0
         with: { node-version-file: .nvmrc, package-manager-cache: false }
