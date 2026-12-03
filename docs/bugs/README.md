@@ -6,3 +6,4 @@ Each folder holds two files that link to each other. Copy from [TEMPLATE-detail.
 
 | Bug | Symptom | Cause | Fixed in |
 |---|---|---|---|
+| [https-namespaces-lose-content](https-namespaces-lose-content/README.md) | Items lose content and authors | Namespace addresses written with `https` | The first `feeds` release preparation |

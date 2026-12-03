@@ -73,6 +73,16 @@ describe("RSS 2.0", () => {
   });
 });
 
+describe("namespaces written with the other scheme", () => {
+  test("still carry content, authors, and links", async () => {
+    const { feed, items } = await parse(
+      `<rss version="2.0" xmlns:content="https://purl.org/rss/1.0/modules/content/" xmlns:dc="https://purl.org/dc/elements/1.1/" xmlns:atom="https://www.w3.org/2005/Atom"><channel><atom:link rel="self" href="/self"/><item><guid>g</guid><dc:creator>Ada</dc:creator><content:encoded>body</content:encoded></item></channel></rss>`,
+    );
+    expect(feed.selfUrl).toBe("https://example.com/self");
+    expect(items[0]).toMatchObject({ authors: [{ name: "Ada" }], contentHtml: { untrustedHtml: "body" } });
+  });
+});
+
 describe("RSS 1.0", () => {
   test("reads items beside the channel, identified by rdf:about", async () => {
     const { feed, items } = await parse(
