@@ -50,7 +50,7 @@ describe("discovering hubs", () => {
     expect(hubs(atom)).toEqual({ self: "https://example.com/blog/atom.xml", hubs: ["https://doc-hub.example.com/"], source: "document" });
   });
 
-  test("keeps a header's topic when only the document names a hub", () => {
+  test("falls back to a header's topic when the document names a hub but no topic", () => {
     const rss = '<rss version="2.0" xmlns:a="http://www.w3.org/2005/Atom"><channel><a:link rel="hub" href="https://doc-hub.example.com/"/></channel></rss>';
     expect(hubs(rss, { link: "<https://example.com/topic>; rel=self" })).toMatchObject({ self: "https://example.com/topic", source: "document" });
   });

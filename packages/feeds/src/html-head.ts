@@ -1,7 +1,7 @@
 import { Parser } from "htmlparser2";
-import { relationTypes, type Link } from "./link.ts";
+import { relationTypes, type DeclaredLink } from "./link.ts";
 
-export interface HeadLink extends Link {
+export interface HeadLink extends DeclaredLink {
   /** The media type, lowercased and without parameters. */
   type: string;
   title?: string;
@@ -11,7 +11,7 @@ const HEAD_ELEMENTS = new Set(["html", "head", "title", "base", "link", "meta", 
 /** What these hold is not part of the page, so any element may appear and no link counts. */
 const INERT_ELEMENTS = new Set(["noscript", "template"]);
 /** Each end tag searches the open elements, so unbounded nesting costs quadratic time. */
-const DEPTH_LIMIT = 50;
+const DEPTH_LIMIT = 50; // reading ends here
 /** Every link may copy the base address, so both their number and its length are bounded. */
 const LINK_LIMIT = 500;
 const ADDRESS_LIMIT = 2048;

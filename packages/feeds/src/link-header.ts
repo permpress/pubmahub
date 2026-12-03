@@ -1,6 +1,6 @@
 // HTTP Link headers (RFC 8288), as far as discovery needs them.
 
-import { relationTypes, type Link } from "./link.ts";
+import { relationTypes, type DeclaredLink } from "./link.ts";
 
 // Each pattern allows one way to match a run of spaces, so none backtracks over it.
 const TARGET = /\s*(?:,\s*)?<(?<url>[^<>]*)>/y; // , <https://hub.example.com/>
@@ -13,8 +13,8 @@ function matchAt(pattern: RegExp, text: string, at: number): RegExpExecArray | n
 }
 
 /** The links of a header, resolved against `base`. Malformed entries are skipped. */
-export function parseLinkHeader(header: string, base: string): Link[] {
-  const links: Link[] = [];
+export function parseLinkHeader(header: string, base: string): DeclaredLink[] {
+  const links: DeclaredLink[] = [];
   let at = 0;
   while (at < header.length) {
     const target = matchAt(TARGET, header, at);

@@ -25,6 +25,7 @@ export function webAddress(value: string | undefined, base: string): string | un
 
 /** The normalised address, or a TypeError: callers must say where a document came from. */
 export function requireWebAddress(value: string): string {
+  // Nothing relative resolves against "invalid:", so only an absolute address passes.
   const url = webAddress(value, "invalid:");
   if (url === undefined) throw new TypeError(`not an absolute http or https address: ${value.slice(0, 100)}`);
   return url;

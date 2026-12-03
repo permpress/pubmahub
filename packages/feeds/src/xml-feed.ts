@@ -17,8 +17,11 @@ export type Reading =
   | { ok: true; feed: FeedInfo; drafts: Draft[]; warnings: string[] }
   | { ok: false; error: string };
 
-/** How many items to map, or "none" to pass over them all and read only the feed's details. */
-export type ItemsWanted = number | "none";
+/**
+ * How many items to map, reading no further than that, or "skip" to pass over every item
+ * and read the feed's details to the end.
+ */
+export type ItemLimit = number | "skip";
 
 class NotAFeed extends Error {}
 
@@ -43,7 +46,7 @@ function isItem(kind: Kind, element: XmlElement, depth: number): boolean {
   return depth === 1 || depth === 2;
 }
 
-export function readFeedXml(chunks: Iterable<string>, url: string, wanted: ItemsWanted): Reading {
+export function readFeedXml(chunks: Iterable<string>, url: string, itemLimit: ItemLimit): Reading {
   const drafts: Draft[] = [];
   const warnings: string[] = [];
   /** The open elements; a node is undefined where nothing is kept. */
@@ -86,9 +89,9 @@ export function readFeedXml(chunks: Iterable<string>, url: string, wanted: Items
         }
         if (!item && isItem(kind!, element, depth)) {
           // Nothing under an element that is not kept is kept either.
-          if (wanted === "none") return void path.push(undefined);
-          if (drafts.length >= wanted) {
-            warnings.push(`only the first ${wanted} items were read`);
+          if (itemLimit === "skip") return void path.push(undefined);
+          if (drafts.length >= itemLimit) {
+            warnings.push(`only the first ${itemLimit} items were read`);
             return "stop";
           }
           item = { node, depth };
@@ -99,6 +102,7 @@ export function readFeedXml(chunks: Iterable<string>, url: string, wanted: Items
           path.push(parent ? node : undefined);
           if (!item && depth === 1 && element.name === "channel") channel ??= node;
         }
+        // Only what is kept counts against KEPT_LIMIT.
         if (!path.at(-1)) return undefined;
         let cost = ELEMENT_COST;
         for (const [name, value] of element.attributes) cost += name.length + value.length;
@@ -125,8 +129,8 @@ export function readFeedXml(chunks: Iterable<string>, url: string, wanted: Items
     warnings.push(...outcome.warnings.map((warning) => `damaged: ${warning}`));
   } catch (error) {
     if (!(error instanceof NotAFeed || error instanceof XmlError)) throw error;
-    // When only the feed's details are wanted, what was read before the fault still counts.
-    if (wanted !== "none" || !root) return { ok: false, error: error.message };
+    // When only the feed's details are itemLimit, what was read before the fault still counts.
+    if (itemLimit !== "skip" || !root) return { ok: false, error: error.message };
     warnings.push(`damaged: ${error.message}`);
   }
 

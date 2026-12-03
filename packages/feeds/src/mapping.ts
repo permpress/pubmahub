@@ -7,8 +7,8 @@ import { clean, isoDate, present, seconds, size, textOfHtml, webAddress } from "
 /** RSS elements carry no namespace, or that of RSS 1.0 or 0.90. */
 export const RSS: readonly string[] = ["", "rss1", "rss090"];
 const ATOM = ["atom", ""] as const;
-/** No real item has more of these; a hostile one could have millions. */
-export const MOST = { authors: 20, enclosures: 100, hubs: 20, name: 512 } as const;
+/** No real feed or item exceeds these; a hostile one could by millions. */
+export const MOST = { authors: 20, enclosures: 100, hubs: 20, name: 512, title: 512 } as const;
 
 const plain = (node: Node | undefined) => clean(textOf(node));
 const at = (node: Node, ns: string | readonly string[], name: string) => plain(first(node, ns, name));

@@ -2,7 +2,7 @@ import { safeFetch, type Net } from "@pubmahub/safe-fetch";
 import { decodeDocument, readDocument, type DocumentInput } from "./document.ts";
 import { headLinks } from "./html-head.ts";
 import { parseLinkHeader } from "./link-header.ts";
-import type { Link } from "./link.ts";
+import type { DeclaredLink } from "./link.ts";
 import { MOST } from "./mapping.ts";
 import type { FeedInfo } from "./types.ts";
 import { requireWebAddress, webAddress } from "./values.ts";
@@ -39,14 +39,18 @@ interface HubLinks {
   hubs: string[];
 }
 
-function hubLinksFrom(links: Link[], base: string): HubLinks {
-  const addresses = (rel: string) => links.filter((link) => link.rels.includes(rel)).flatMap((link) => webAddress(link.url, base) ?? []);
+function hubLinksFrom(links: DeclaredLink[], base: string): HubLinks {
+  const addresses = (rel: string) => {
+    const named = links.filter((link) => link.rels.includes(rel));
+    // Already absolute: this drops javascript:, ftp: and other schemes.
+    return named.flatMap((link) => webAddress(link.url, base) ?? []);
+  };
   return { self: addresses("self")[0], hubs: [...new Set(addresses("hub"))].slice(0, MOST.hubs) };
 }
 
 function hubLinksInDocument(input: DocumentInput): HubLinks {
   // Items are skipped, not counted, so that links after them are still seen.
-  const reading = readDocument(input, "none");
+  const reading = readDocument(input, "skip");
   if (reading.ok) return { self: reading.feed.selfUrl, hubs: reading.feed.hubUrls };
   // Anything that does not read as a feed may be a web page.
   return hubLinksFrom(headLinks(decodeDocument(input), input.url), input.url);
@@ -60,6 +64,7 @@ function toDiscovery({ self, hubs }: HubLinks, searched: "header" | "document"):
 /**
  * The WebSub hubs and topic address of a fetched feed or page. A `Link` header that names
  * a hub wins over the document, and then the topic address comes from the header too.
+ * Otherwise hubs and topic come from the document, with the header's topic as a fallback.
  * Throws a TypeError if `url` is not an absolute http or https address.
  */
 export function discoverHubs(input: DocumentInput & { headers: Headers }): HubDiscovery {
@@ -74,8 +79,8 @@ function familyOf(format: FeedInfo["format"]): FeedFamily {
   return format === "atom" || format === "json" ? format : "rss";
 }
 
-function found(url: string, family: FeedFamily, title: string | undefined): FoundFeed {
-  return { url, family, ...(title ? { title: title.slice(0, MOST.name) } : {}) };
+function toFoundFeed(url: string, family: FeedFamily, title: string | undefined): FoundFeed {
+  return { url, family, ...(title ? { title: title.slice(0, MOST.title) } : {}) };
 }
 
 function linkedFeeds(html: string, pageUrl: string): FoundFeed[] {
@@ -85,23 +90,24 @@ function linkedFeeds(html: string, pageUrl: string): FoundFeed[] {
     const url = webAddress(link.url, pageUrl);
     const isOffered = link.rels.includes("alternate") || link.rels.includes("feed");
     if (!family || !url || !isOffered || feeds.has(url)) continue;
-    feeds.set(url, found(url, family, link.title));
+    feeds.set(url, toFoundFeed(url, family, link.title));
   }
   return [...feeds.values()].slice(0, MOST_FEEDS);
 }
 
 /**
  * Fetches `siteUrl` with `safeFetch`, within the limits of `net`, and returns the feed at
- * that address, or else the feeds its page links from the head. A failed request or an
- * unreadable JSON document is an error, so that it is not mistaken for a site without feeds.
+ * that address, or else the feeds its page links from the head. A failed request, a status
+ * outside 2xx, or JSON that cannot be read as a feed is an error, so that none of them is
+ * mistaken for a site without feeds.
  */
 export async function discoverFeeds(siteUrl: string, net: Net): Promise<FeedDiscovery> {
   const response = await safeFetch({ url: siteUrl, headers: { accept: ACCEPT } }, net);
   if (!response.ok) return { ok: false, error: `could not fetch ${response.url}: ${response.reason}` };
   if (response.status < 200 || response.status >= 300) return { ok: false, error: `${response.url} answered ${response.status}` };
   const input = { bytes: response.bytes, headers: response.headers, url: response.url };
-  const reading = readDocument(input, "none");
-  if (reading.ok) return { ok: true, feeds: [found(response.url, familyOf(reading.feed.format), reading.feed.title)] };
+  const reading = readDocument(input, "skip");
+  if (reading.ok) return { ok: true, feeds: [toFoundFeed(response.url, familyOf(reading.feed.format), reading.feed.title)] };
   if (reading.syntax === "json") return { ok: false, error: `${response.url}: ${reading.error}` };
   return { ok: true, feeds: linkedFeeds(decodeDocument(input), response.url) };
 }
