@@ -61,10 +61,13 @@ export function size(value: string | undefined): number | undefined {
   return Number.isSafeInteger(number) && number > 0 ? number : undefined;
 }
 
-/** The words of an HTML fragment, for fields that must be plain text. */
+/** Reading deeply nested HTML takes quadratic time, and a title is short. */
+const HTML_TITLE_LIMIT = 8192;
+
+/** The words of an HTML title, for a field that must be plain text. */
 export function textOfHtml(html: string): string {
   let text = "";
   const parser = new Parser({ ontext: (piece) => void (text += piece) }, { decodeEntities: true });
-  parser.end(html);
+  parser.end(html.slice(0, HTML_TITLE_LIMIT));
   return text;
 }

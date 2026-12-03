@@ -10,7 +10,7 @@ if (!result.ok) console.log(result.error);
 else for (const item of result.items) console.log(item.id, item.title);
 ```
 
-Bad input is reported in the result. A relative `url` or a negative `maxItems` throws.
+Bad input is reported in the result. A `url` that is not an absolute web address, or a negative `maxItems`, throws.
 
 ## Treat everything as untrusted
 
@@ -28,9 +28,9 @@ Bad input is reported in the result. A relative `url` or a negative `maxItems` t
 | 3 | `url` | The item's address |
 | 4 | `hash` | A digest of title, publication date, and content |
 
-When different items share an identifier, the earliest published keeps it and the others gain `#` and part of their fingerprint. Exact repeats are dropped. Both are reported in `warnings`. Identifiers over 2,048 characters are replaced by a digest.
+When different items share an identifier, the earliest published keeps it, or the last in the document if any is undated. The others gain `#` and part of their fingerprint. Items alike in every field are dropped. Both are reported in `warnings`. Identifiers over 2,048 characters are replaced by a digest.
 
-A `v1` fingerprint is a SHA-256 digest of title, address, publication date, first enclosure address, and content, with runs of space collapsed. Any other edit leaves it unchanged; editing one of these changes it.
+A `v1` fingerprint is a SHA-256 digest of title, address, publication date, first enclosure address, and content, with runs of space collapsed. It applies no Unicode normalisation. Any other edit leaves it unchanged; editing one of these changes it.
 
 ## Dates without a zone are UTC
 
@@ -43,7 +43,8 @@ Dates are returned as ISO 8601. A date that cannot be read is left out.
 | Items | `maxItems`, 500 by default; the first in the document |
 | Text and markup kept from XML | 8 million characters |
 | XML nesting | 100 elements |
-| JSON Feed size | 10 million bytes |
+| JSON Feed size | 5 million bytes |
+| Per item | 20 authors and 100 enclosures; 20 hubs per feed |
 
 Pass bytes you have already capped, for example with `@pubmahub/safe-fetch`. In a feed ordered oldest first, the item limit leaves out the newest items.
 

@@ -1,12 +1,14 @@
 // Turns the trees of RSS and Atom documents into feed details and item drafts.
 
-import { elements, first, htmlOf, textOf, type Node } from "./tree.ts";
+import { elements, first, htmlOf, markupOf, textOf, type Node } from "./tree.ts";
 import type { Author, Draft, Enclosure, FeedInfo } from "./types.ts";
 import { clean, isoDate, present, seconds, size, textOfHtml, webAddress } from "./values.ts";
 
-/** RSS elements carry no namespace, or the RSS 1.0 one. */
-const RSS = ["", "rss1"] as const;
+/** RSS elements carry no namespace, or that of RSS 1.0 or 0.90. */
+export const RSS: readonly string[] = ["", "rss1", "rss090"];
 const ATOM = ["atom", ""] as const;
+/** No real item has more of these; a hostile one could have millions. */
+export const MOST = { authors: 20, enclosures: 100, hubs: 20, name: 512 } as const;
 
 const plain = (node: Node | undefined) => clean(textOf(node));
 const at = (node: Node, ns: string | readonly string[], name: string) => plain(first(node, ns, name));
@@ -62,7 +64,7 @@ function enclosuresOf(node: Node, links: Link[]): Enclosure[] {
   const atom = links
     .filter((link) => link.rel === "enclosure")
     .map((link) => present({ url: link.url, type: clean(link.type), length: size(attribute(link.node, "length")) }));
-  const all: Enclosure[] = unique([...rss, ...atom, ...mediaEnclosures(node)], (enclosure) => enclosure.url);
+  const all: Enclosure[] = unique([...rss, ...atom, ...mediaEnclosures(node)], (enclosure) => enclosure.url).slice(0, MOST.enclosures);
   const duration = seconds(at(node, "itunes", "duration"));
   if (duration !== undefined && all[0] && all[0].durationSeconds === undefined) all[0].durationSeconds = duration;
   return all;
@@ -70,48 +72,54 @@ function enclosuresOf(node: Node, links: Link[]): Enclosure[] {
 
 /** RSS writes authors as "mail@example.com (Name)"; only the name is kept. */
 function rssAuthor(text: string): Author {
-  return { name: /^\S+@\S+\s+\((.+)\)$/.exec(text)?.[1] ?? text };
+  const short = text.slice(0, MOST.name);
+  return { name: /^[^\s@]+@[^\s@]+\s+\((.+)\)$/.exec(short)?.[1] ?? short };
 }
 
 function rssAuthors(node: Node): Author[] {
   const named = [...elements(node, "dc", "creator"), ...elements(node, RSS, "author"), ...elements(node, "itunes", "author")];
-  return unique(named.flatMap((author) => (plain(author) ? [rssAuthor(plain(author)!)] : [])), (author) => author.name!);
+  const authors = named.flatMap((author) => (plain(author) ? [rssAuthor(plain(author)!)] : []));
+  return unique(authors, (author) => author.name!).slice(0, MOST.authors);
 }
 
 function atomAuthors(node: Node): Author[] {
-  return elements(node, ATOM, "author").flatMap((author) => {
-    const found = present({ name: at(author, ATOM, "name"), url: address(first(author, ATOM, "uri") ?? first(author, ATOM, "url")) });
+  return elements(node, ATOM, "author").slice(0, MOST.authors).flatMap((author) => {
+    const found = present<Author>({ name: at(author, ATOM, "name")?.slice(0, MOST.name), url: address(first(author, ATOM, "uri") ?? first(author, ATOM, "url")) });
     return found.name || found.url ? [found] : [];
   });
 }
 
-type Content = { html: string } | { text: string } | undefined;
+/** `words` is set where the plain text is known without reading the HTML. */
+type Content = { html: string; words?: string } | { text: string } | undefined;
 
 /** An Atom text construct, which says itself whether it is text or HTML. */
 function construct(node: Node | undefined): Content {
   if (!node) return undefined;
   const type = (attribute(node, "type") ?? "text").trim().toLowerCase();
-  let value: Content;
   if (type === "xhtml" || type === "application/xhtml+xml") {
     // The wrapping div is not part of the content.
-    const div = first(node, ["xhtml", "atom", ""], "div");
-    value = { html: htmlOf(div ?? node) };
-  } else if (type === "html" || type === "text/html") value = { html: htmlOf(node) };
-  else if (type === "text" || type.startsWith("text/")) value = { text: textOf(node) };
-  if (!value) return undefined;
-  const body = clean("html" in value ? value.html : value.text);
-  if (body === undefined) return undefined;
-  return "html" in value ? { html: body } : { text: body };
+    const div = first(node, ["xhtml", "atom", ""], "div") ?? node;
+    const html = clean(markupOf(div));
+    return html === undefined ? undefined : { html, words: textOf(div) };
+  }
+  if (type === "html" || type === "text/html") {
+    const html = clean(htmlOf(node));
+    return html === undefined ? undefined : { html };
+  }
+  if (type !== "text" && !type.startsWith("text/")) return undefined;
+  const text = clean(textOf(node));
+  return text === undefined ? undefined : { text };
 }
 
 function title(content: Content): string | undefined {
   if (!content) return undefined;
-  return clean("html" in content ? textOfHtml(content.html) : content.text);
+  return clean("html" in content ? (content.words ?? textOfHtml(content.html)) : content.text);
 }
 
 function contentBase(node: Node, source: Node | undefined, url: string | undefined, feedUrl: string): string {
   const declared = source?.element.base ?? node.element.base;
-  return declared !== feedUrl ? declared : (url ?? feedUrl);
+  const own = declared === feedUrl ? undefined : webAddress(declared, feedUrl);
+  return own ?? url ?? feedUrl;
 }
 
 const html = (value: string | undefined) => (value === undefined ? undefined : { untrustedHtml: value });
@@ -141,7 +149,7 @@ export function rssItem(node: Node, feedUrl: string): Draft {
   });
 }
 
-export function atomEntry(node: Node, feedUrl: string, feedAuthors: Author[]): Draft {
+export function atomEntry(node: Node, feedUrl: string): Draft {
   const links = atomLinks(node, ATOM);
   const url = alternate(links);
   const id = at(node, ATOM, "id");
@@ -149,12 +157,11 @@ export function atomEntry(node: Node, feedUrl: string, feedAuthors: Author[]): D
   const contentNode = first(node, ATOM, "content");
   const summary = construct(summaryNode);
   const content = construct(contentNode);
-  const authors = atomAuthors(node);
   return present<Draft>({
     given: id ? { id, source: "atom-id" } : undefined,
     url,
     title: title(construct(first(node, ATOM, "title"))),
-    authors: authors.length ? authors : feedAuthors,
+    authors: atomAuthors(node),
     published: isoDate(at(node, ATOM, "published") ?? at(node, ATOM, "issued")),
     updated: isoDate(at(node, ATOM, "updated") ?? at(node, ATOM, "modified")),
     summaryText: summary && "text" in summary ? summary.text : undefined,
@@ -171,6 +178,10 @@ function itunesImage(node: Node): string | undefined {
   return image ? address(image, attribute(image, "href") ?? "") : undefined;
 }
 
+function hubs(links: Link[]): string[] {
+  return [...new Set(links.filter((link) => link.rel === "hub").map((link) => link.url))].slice(0, MOST.hubs);
+}
+
 export function rssFeed(format: FeedInfo["format"], channel: Node, image: Node | undefined): FeedInfo {
   const links = atomLinks(channel, "atom");
   const picture = image ?? first(channel, RSS, "image");
@@ -182,7 +193,7 @@ export function rssFeed(format: FeedInfo["format"], channel: Node, image: Node |
     siteUrl: address(first(channel, RSS, "link")),
     iconUrl: (picture ? address(first(picture, RSS, "url")) : undefined) ?? itunesImage(channel),
     selfUrl: links.find((link) => link.rel === "self")?.url,
-    hubUrls: [...new Set(links.filter((link) => link.rel === "hub").map((link) => link.url))],
+    hubUrls: hubs(links),
   });
 }
 
@@ -196,7 +207,7 @@ export function atomFeed(feed: Node): { info: FeedInfo; authors: Author[] } {
     siteUrl: alternate(links),
     iconUrl: address(first(feed, ATOM, "icon")) ?? address(first(feed, ATOM, "logo")) ?? itunesImage(feed),
     selfUrl: links.find((link) => link.rel === "self")?.url,
-    hubUrls: [...new Set(links.filter((link) => link.rel === "hub").map((link) => link.url))],
+    hubUrls: hubs(links),
   });
   return { info, authors: atomAuthors(feed) };
 }

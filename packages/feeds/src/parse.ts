@@ -2,6 +2,7 @@ import { chooseEncoding, decodeChunks } from "./encoding.ts";
 import { identify } from "./identity.ts";
 import { JSON_LIMIT, readJsonFeed } from "./json-feed.ts";
 import type { ParseResult } from "./types.ts";
+import { webAddress } from "./values.ts";
 import { readFeedXml, type Reading } from "./xml-feed.ts";
 
 export const DEFAULT_MAX_ITEMS = 500;
@@ -33,8 +34,8 @@ function read({ bytes, headers, url, maxItems }: Required<Omit<ParseInput, "head
 
 /** Parses an RSS, Atom, or JSON Feed document. Bad input is reported, not thrown. */
 export async function parseFeed(input: ParseInput): Promise<ParseResult> {
-  const url = URL.parse(input.url)?.href;
-  if (url === undefined) throw new TypeError("url must be absolute");
+  const url = webAddress(input.url, "invalid:");
+  if (url === undefined) throw new TypeError("url must be an absolute http or https address");
   const maxItems = input.maxItems ?? DEFAULT_MAX_ITEMS;
   if (!Number.isSafeInteger(maxItems) || maxItems < 0) throw new TypeError("maxItems must be a whole number, zero or more");
   const reading = read({ ...input, url, maxItems });

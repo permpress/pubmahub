@@ -11,7 +11,8 @@ async function sha256(parts: string[]): Promise<string> {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-const normal = (value: string | undefined) => (value ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+// No Unicode normalisation: on long runs of combining marks it takes quadratic time.
+const normal = (value: string | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
 
 const body = (draft: Draft) =>
   draft.contentHtml?.untrustedHtml ?? draft.summary?.untrustedHtml ?? draft.contentText ?? draft.summaryText;
@@ -33,9 +34,19 @@ async function choose(draft: Draft): Promise<{ id: string; idSource: IdSource }>
 }
 
 /**
+ * Orders a group sharing an identifier; the first keeps it as written. That is the
+ * earliest published, or, where any is undated, the last in the document, so that a
+ * new arrival at the top does not rename an item already seen.
+ */
+function seniority(group: Item[]): Item[] {
+  const lastFirst = [...group].reverse();
+  if (!group.every((item) => item.published !== undefined)) return lastFirst;
+  return lastFirst.sort((a, b) => a.published!.localeCompare(b.published!));
+}
+
+/**
  * Identifies the drafts in feed order. Items sharing an identifier are told apart by
- * their fingerprints; the earliest published keeps the identifier as written, so a new
- * arrival does not rename an old one. Exact repeats are dropped.
+ * their fingerprints. Items alike in every field are repeats, and are dropped.
  */
 export async function identify(drafts: Draft[]): Promise<{ items: Item[]; warnings: string[] }> {
   const items: Item[] = [];
@@ -49,30 +60,37 @@ export async function identify(drafts: Draft[]): Promise<{ items: Item[]; warnin
     if (group) group.push(item);
     else groups.set(item.id, [item]);
   }
+  // A publisher may write an identifier that looks like one made here.
+  const taken = new Set(groups.keys());
+  const counts = new Map<string, number>();
+  const rename = (item: Item) => {
+    const stem = `${item.id}#${item.fingerprints[0]!.slice(3, 19)}`;
+    let count = counts.get(stem) ?? 1;
+    let id = count === 1 ? stem : `${stem}-${count}`;
+    while (taken.has(id)) id = `${stem}-${++count}`;
+    counts.set(stem, count + 1);
+    taken.add(id);
+    item.id = id;
+  };
   const dropped = new Set<Item>();
   let shared = 0;
-  let repeated = 0;
-  for (const [id, group] of groups) {
+  for (const group of groups.values()) {
     if (group.length === 1) continue;
-    // Oldest first; undated items count as oldest, and later in the feed as older.
-    const oldestFirst = [...group].reverse().sort((a, b) => (a.published ?? "").localeCompare(b.published ?? ""));
     const seen = new Set<string>();
-    for (const item of oldestFirst) {
-      const mark = item.fingerprints[0]!;
-      if (seen.has(mark)) {
-        dropped.add(item);
-        repeated++;
-        continue;
+    for (const item of seniority(group)) {
+      const everything = JSON.stringify({ ...item, id: undefined });
+      if (seen.has(everything)) dropped.add(item);
+      else {
+        if (seen.size > 0) {
+          rename(item);
+          shared++;
+        }
+        seen.add(everything);
       }
-      if (seen.size > 0) {
-        item.id = `${id}#${mark.slice(3, 19)}`;
-        shared++;
-      }
-      seen.add(mark);
     }
   }
   const warnings: string[] = [];
   if (shared > 0) warnings.push(`${shared} items shared an identifier with another and were told apart by content`);
-  if (repeated > 0) warnings.push(`${repeated} repeated items were dropped`);
+  if (dropped.size > 0) warnings.push(`${dropped.size} repeated items were dropped`);
   return { items: items.filter((item) => !dropped.has(item)), warnings };
 }

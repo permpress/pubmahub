@@ -3,7 +3,8 @@
 const KNOWN: ReadonlyArray<readonly [key: string, ...uris: string[]]> = [
   ["atom", "http://www.w3.org/2005/atom", "http://purl.org/atom/ns#"],
   ["rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#"],
-  ["rss1", "http://purl.org/rss/1.0/", "http://my.netscape.com/rdf/simple/0.9/"],
+  ["rss1", "http://purl.org/rss/1.0/"],
+  ["rss090", "http://my.netscape.com/rdf/simple/0.9/"],
   ["content", "http://purl.org/rss/1.0/modules/content/"],
   ["dc", "http://purl.org/dc/elements/1.1/"],
   ["dcterms", "http://purl.org/dc/terms/"],

@@ -15,6 +15,8 @@ export interface XmlElement {
   tag: string;
   /** Keyed "name", or "ns:name" for a prefixed attribute. */
   attributes: ReadonlyMap<string, string>;
+  /** Attributes under the names as written, without namespace declarations. */
+  written: ReadonlyArray<readonly [name: string, value: string]>;
   /** The base for relative addresses here: xml:base, else inherited. */
   base: string;
 }
@@ -80,14 +82,14 @@ function frame(tag: string, raw: Record<string, string>, outer: Scope | undefine
   const scope = own.size > 0 ? { own, outer } : outer;
   const keyOf = (prefix: string) => lookup(scope, prefix) ?? (prefix === "" ? "" : keyForUndeclared(prefix));
   const attributes = new Map<string, string>();
-  for (const [name, value] of entries) {
-    if (name === "xmlns" || name.startsWith("xmlns:")) continue;
+  const written = entries.filter(([name]) => name !== "xmlns" && !name.startsWith("xmlns:"));
+  for (const [name, value] of written) {
     const [prefix, local] = split(name);
     // An unprefixed attribute belongs to no namespace, whatever the default is.
     attributes.set(prefix === "" ? local : `${prefix === "xml" ? "xml" : keyOf(prefix)}:${local}`, value);
   }
   const [prefix, name] = split(tag);
-  return { scope, element: { ns: keyOf(prefix), name, tag, attributes, base: resolveBase(attributes.get("xml:base"), base) } };
+  return { scope, element: { ns: keyOf(prefix), name, tag, attributes, written, base: resolveBase(attributes.get("xml:base"), base) } };
 }
 
 /**

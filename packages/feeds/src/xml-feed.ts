@@ -1,8 +1,8 @@
 // Reads an RSS or Atom document, keeping only one item's tree at a time.
 
-import { atomEntry, atomFeed, rssFeed, rssItem } from "./mapping.ts";
+import { atomEntry, atomFeed, RSS, rssFeed, rssItem } from "./mapping.ts";
 import { first, type Node } from "./tree.ts";
-import type { Author, Draft, FeedInfo } from "./types.ts";
+import type { Draft, FeedInfo } from "./types.ts";
 import { readXml, XmlError, type XmlElement } from "./xml.ts";
 
 const MAX_DEPTH = 100;
@@ -28,13 +28,13 @@ function kindOf(root: XmlElement): Kind {
 function formatOf(kind: Kind, root: XmlElement, channelNs: string): FeedInfo["format"] {
   if (kind === "atom") return "atom";
   if (kind === "rss") return root.attributes.get("version")?.startsWith("0.9") ? "rss0.9" : "rss2";
-  // RSS 0.90 also used RDF; only RSS 1.0 has this namespace key with rdf:about items.
+  // RSS 0.90 also used RDF, under its own namespace.
   return channelNs === "rss1" ? "rss1" : "rss0.9";
 }
 
 function isItem(kind: Kind, element: XmlElement, depth: number): boolean {
   if (kind === "atom") return depth === 1 && element.name === "entry" && (element.ns === "atom" || element.ns === "");
-  if (element.name !== "item" || (element.ns !== "" && element.ns !== "rss1")) return false;
+  if (element.name !== "item" || !RSS.includes(element.ns)) return false;
   // Items sit in the channel, or beside it in RDF and in some broken feeds.
   return depth === 1 || depth === 2;
 }
@@ -48,7 +48,6 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
   let root: Node | undefined;
   let channel: Node | undefined;
   let item: { node: Node; depth: number } | undefined;
-  let authors: Author[] | undefined;
   let kept = 0;
 
   const keep = (cost: number): "stop" | undefined => {
@@ -57,12 +56,7 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
     warnings.push("the feed holds more text than is kept; later content was left out");
     return "stop";
   };
-  const finishItem = (node: Node) => {
-    if (kind !== "atom") return void drafts.push(rssItem(node, url));
-    // Feed authors normally precede the entries that inherit them.
-    authors ??= atomFeed(root!).authors;
-    drafts.push(atomEntry(node, url, authors));
-  };
+  const finishItem = (node: Node) => void drafts.push(kind === "atom" ? atomEntry(node, url) : rssItem(node, url));
 
   try {
     const outcome = readXml(chunks, { baseUrl: url, maxDepth: MAX_DEPTH }, {
@@ -120,8 +114,13 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
     throw error;
   }
 
-  if (kind === "atom") return { ok: true, feed: atomFeed(root).info, drafts, warnings };
+  if (kind === "atom") {
+    const { info, authors } = atomFeed(root);
+    // Entries without their own authors take the feed's, wherever the feed names them.
+    const credited = drafts.map((draft) => (draft.authors.length ? draft : { ...draft, authors }));
+    return { ok: true, feed: info, drafts: credited, warnings };
+  }
   const details = channel ?? root;
   const format = formatOf(kind!, root.element, details.element.ns);
-  return { ok: true, feed: rssFeed(format, details, kind === "rdf" ? first(root, ["", "rss1"], "image") : undefined), drafts, warnings };
+  return { ok: true, feed: rssFeed(format, details, kind === "rdf" ? first(root, RSS, "image") : undefined), drafts, warnings };
 }

@@ -158,6 +158,23 @@ describe("identity", () => {
     expect(after.warnings).toHaveLength(1);
   });
 
+  test("leaves an identifier with the item already seen when an undated one arrives", async () => {
+    const result = await parse(rss("<item><guid>same</guid><title>new</title></item>" + dated(1, "old")));
+    expect(result.items[1]!.id).toBe("same");
+  });
+
+  test("never gives two items one identifier", async () => {
+    const made = (await parse(rss(dated(2, "new") + dated(1, "old")))).items[0]!.id;
+    const result = await parse(rss(dated(2, "new") + dated(1, "old") + `<item><guid>${made}</guid></item>`));
+    expect(new Set(result.items.map((item) => item.id)).size).toBe(3);
+  });
+
+  test("keeps items that differ only outside the fingerprint", async () => {
+    const item = (summary: string) => `<item><guid>g</guid><content:encoded>c</content:encoded><description>${summary}</description></item>`;
+    const result = await parse(rss(item("a") + item("b")));
+    expect(new Set(result.items.map((i) => i.id)).size).toBe(2);
+  });
+
   test("drops exact repeats", async () => {
     const result = await parse(rss(dated(1, "a") + dated(1, "a")));
     expect(result.items).toHaveLength(1);
@@ -212,5 +229,57 @@ describe("limits and bad input", () => {
   test("throws on a caller's mistake", async () => {
     await expect(parseFeed({ bytes: encode(""), url: "relative" })).rejects.toThrow(TypeError);
     await expect(parseFeed({ bytes: encode(""), url: URL_, maxItems: -1 })).rejects.toThrow(TypeError);
+  });
+});
+
+describe("hostile input", () => {
+  const atom = (body: string) => `<feed xmlns="http://www.w3.org/2005/Atom">${body}</feed>`;
+  const xhtml = (body: string) => atom(`<entry><id>1</id><content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">${body}</div></content></entry>`);
+
+  test.each<[string, () => string]>([
+    ["an author full of @", () => rss(`<item><author>${"@".repeat(80_000)}</author></item>`)],
+    ["a run of combining marks", () => rss(`<item><title>a${"\u0316\u0301".repeat(40_000)}</title></item>`)],
+    ["a deeply nested HTML title", () => atom(`<entry><title type="html"><![CDATA[${"<div>".repeat(160_000)}${"</b>".repeat(160_000)}]]></title></entry>`)],
+  ])("stays quick with %s", async (_name, build) => {
+    const started = Date.now();
+    await parse(build());
+    expect(Date.now() - started).toBeLessThan(3000);
+  });
+
+  test("cannot inject markup through a namespace name, and keeps written attribute names", async () => {
+    const { items } = await parse(
+      xhtml('<p xmlns:p="&gt;&lt;script&gt;" p:a="1">t</p><a xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="x&quot;&gt;">l</a>'),
+    );
+    expect(items[0]!.contentHtml!.untrustedHtml).toBe('<p p:a="1">t</p><a xlink:href="x&quot;&gt;">l</a>');
+  });
+
+  test("keeps XHTML text as text", async () => {
+    const { items } = await parse(xhtml("&lt;img src=x onerror=alert(1)&gt;"));
+    expect(items[0]!.contentHtml!.untrustedHtml).toBe("&lt;img src=x onerror=alert(1)&gt;");
+    const titled = await parse(atom('<title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">use &lt;video&gt; now</div></title>'));
+    expect(titled.feed.title).toBe("use <video> now");
+  });
+
+  test.each(["javascript:alert(1)//", "file:///etc/passwd"])("never reports %s as a base", async (base) => {
+    const { items } = await parse(rss(`<item xml:base="${base}"><guid>g</guid><description>x</description></item>`));
+    expect(items[0]!.contentBaseUrl).toBe(URL_);
+  });
+
+  test("limits authors, and gives entries a feed author named after them", async () => {
+    const authors = "<author><name>n</name></author>".repeat(50);
+    const result = await parse(atom(`<entry><id>1</id></entry>${authors}`));
+    expect(result.items[0]!.authors).toHaveLength(20);
+  });
+
+  test("does not merge items whose numeric identifiers cannot be read", async () => {
+    const result = await parse('{"version":"https://jsonfeed.org/version/1.1","items":[{"id":1234567890123456789,"title":"a"},{"id":1234567890123456788,"title":"b"}]}');
+    expect(result.items.map((item) => item.idSource)).toEqual(["hash", "hash"]);
+    expect(result.warnings).toHaveLength(1);
+  });
+
+  test("names RSS 0.90 as an early format", async () => {
+    const result = await parse('<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://my.netscape.com/rdf/simple/0.9/"><channel><title>n</title></channel><item><link>/1</link></item></rdf:RDF>');
+    expect(result.feed).toMatchObject({ format: "rss0.9", title: "n" });
+    expect(result.items).toHaveLength(1);
   });
 });
