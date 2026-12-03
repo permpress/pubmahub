@@ -1,0 +1,10 @@
+{
+  "name": "@pubmahub/live-test",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pubmahub/feeds": "workspace:^",
+    "@pubmahub/safe-fetch": "workspace:^",
+    "@pubmahub/websub": "workspace:^"
+  }
+}

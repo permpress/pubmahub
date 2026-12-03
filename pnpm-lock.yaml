@@ -219,6 +219,18 @@ importers:
         specifier: workspace:^
         version: link:../safe-fetch
 
+  tools/live-test:
+    dependencies:
+      '@pubmahub/feeds':
+        specifier: workspace:^
+        version: link:../../packages/feeds
+      '@pubmahub/safe-fetch':
+        specifier: workspace:^
+        version: link:../../packages/safe-fetch
+      '@pubmahub/websub':
+        specifier: workspace:^
+        version: link:../../packages/websub
+
 packages:
 
   '@cloudflare/vitest-plugin@1.9.2':

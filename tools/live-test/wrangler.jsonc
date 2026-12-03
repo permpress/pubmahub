@@ -1,0 +1,13 @@
+{
+  // A temporary Worker for checking the packages against a real hub. Delete it afterwards.
+  "name": "pubmahub-live-test",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "HUB": "https://pubsubhubbub.appspot.com/" },
+  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }]
+}

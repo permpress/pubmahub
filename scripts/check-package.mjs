@@ -15,6 +15,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const PACKAGES = [
   { directory: "packages/safe-fetch", portable: [".", "./workers"] },
   { directory: "packages/feeds", portable: [".", "./untrusted"] },
+  { directory: "packages/websub", portable: ["."] },
 ];
 const REQUIRED = ["LICENSE", "README.md", "package.json"];
 const BUILT = /^dist\/[\w.-]+(\/[\w.-]+)*\.(js|d\.ts)$/;

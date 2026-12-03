@@ -1,6 +1,12 @@
 # @pubmahub/websub
 
-Subscribes to [WebSub](https://www.w3.org/TR/websub/) hubs, answers their checks, and receives their deliveries, on Node 24 and Cloudflare Workers. It is not yet published.
+Subscribes to [WebSub](https://www.w3.org/TR/websub/) hubs, answers their checks, and receives their deliveries, on Node 24 and Cloudflare Workers.
+
+```sh
+npm install @pubmahub/websub @pubmahub/safe-fetch
+```
+
+The requests it prepares are sent with `safeFetch` from `@pubmahub/safe-fetch`.
 
 ## Subscribe
 
@@ -104,3 +110,11 @@ A secret that a renewal replaces stays acceptable for a day at most, in `state.r
 A renewal keeps the callback so that one record covers it, although the specification advises a new one. A new hub or topic gets a new record; unsubscribe the old one and keep it until that is confirmed.
 
 No lease is believed for more than a year. A check that nothing asked for can shorten a lease but not extend it.
+
+## Report a security problem
+
+Use [private vulnerability reporting](https://github.com/permpress/pubmahub/security/advisories/new). Do not open a public issue.
+
+## Licence
+
+MIT.
