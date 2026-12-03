@@ -38,6 +38,15 @@ Rules for the moments when an agent must wait for the owner. They protect money,
 - The owner's words: "accept the mpl-2.0." (2026-12-03).
 - Our reading (the owner may correct it): `lightningcss`, with its per-platform packages, may stay while it is a development dependency that no published package ships. Another non-permissive dependency still needs its own decision.
 
+## The docs site may be published
+
+### D-004: May an agent build the docs site and publish it on GitHub Pages?
+- Asked: 2026-12-03 by the agent that drew the mock-ups. Affects: `site/` and the deploy workflow.
+- Why it matters: it turns on a public website and merges into a public repository.
+- Options: A build, review, merge, turn on GitHub Pages, and publish; B build and stop at the pull request; C keep designing. Recommended: A.
+- The owner's words (2026-12-03): "let's go implement this style then in the docs", then the answers "Build and deploy (Recommended)", "We'll go with 1 - but in the fonts/colors of A1" (layout), and "DM Mono (Recommended)" (code font).
+- Our reading (the owner may correct it): "1" is the first layout offered, a pipeline home page with manual-style guide chapters. The yes covers turning on GitHub Pages and later automatic deploys of this site from `main`. A custom domain or analytics would need a new yes.
+
 ## Record each owner decision in this format
 
 ```markdown

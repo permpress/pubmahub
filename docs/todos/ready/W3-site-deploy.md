@@ -1,0 +1,79 @@
+# W3: Publish the site on GitHub Pages
+
+| Field | Value |
+|---|---|
+| ID | `W3` |
+| Status | `ready` |
+| Plan | [plan](../../plans/docs-site.md), D7 |
+| Depends on | W2 |
+| ADRs | 0006 |
+| Branch | `ci/w3-site-deploy` |
+| PR title | `ci(site): publish the docs site on github pages` |
+| Size | S |
+| PR | — |
+
+## Goal
+
+A merge into `main` that changes the site or a package README publishes the site.
+
+## Context
+
+The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
+
+## Scope
+
+**In scope:** the deploy workflow, the Pages setting, links to the site, and a check of the live pages.
+
+**Out of scope:** A custom domain.
+
+## Target files
+
+| File | Change |
+|---|---|
+| `.github/workflows/pages.yml`, `.github/workflows/actions.lock` | (new) build and deploy |
+| `README.md`, `packages/*/README.md` | Link to the site where it helps a reader |
+
+## Steps
+
+- [ ] Add the workflow: build with a read-only token, deploy in the `github-pages` environment.
+- [ ] Turn on GitHub Pages with Actions as its source, and limit the environment to `main`.
+- [ ] After the first deploy, load every published page.
+
+## Edge cases (must be covered)
+
+| Input | Expected |
+|---|---|
+| A run started from another branch | Deploys nothing |
+| A failed build | The published site stays as it was |
+
+## Acceptance criteria
+
+The published address serves every page, and the repository page links to it.
+
+## Tests
+
+The live check, recorded in the Implementation Record.
+
+## Verification
+
+```sh
+make ci
+```
+
+## Docs to update
+
+`docs/agents/ci-and-release.md`.
+
+## Risks and open questions
+
+The published address depends on the organisation's Pages settings.
+
+## Definition of done
+
+- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [ ] Follows the applicable guidelines
+- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [ ] `make check` and `make test` green
+- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added

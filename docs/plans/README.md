@@ -10,4 +10,5 @@ A plan is the design: what we build and why, the current state, the decisions, a
 
 | Plan | Status |
 |---|---|
+| [docs-site.md](docs-site.md) | In progress |
 | [shared-feed-packages.md](shared-feed-packages.md) | In progress |
