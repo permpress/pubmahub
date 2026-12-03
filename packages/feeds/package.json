@@ -5,7 +5,10 @@
   "description": "Parse, discover, and poll feeds",
   "license": "MIT",
   "type": "module",
-  "exports": {},
+  "exports": {
+    ".": "./src/index.ts",
+    "./untrusted": "./src/untrusted.ts"
+  },
   "dependencies": {
     "htmlparser2": "12.0.0"
   }

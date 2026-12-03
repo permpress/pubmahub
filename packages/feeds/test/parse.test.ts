@@ -1,0 +1,216 @@
+import { describe, expect, test } from "vitest";
+import { parseFeed, type ParseResult } from "../src/index.ts";
+
+// Every document here is invented; each reproduces something real feeds do.
+const URL_ = "https://example.com/blog/feed.xml";
+const encode = (text: string) => new TextEncoder().encode(text);
+
+async function parse(text: string, extra: { maxItems?: number; headers?: Headers } = {}) {
+  const result = await parseFeed({ bytes: encode(text), url: URL_, ...extra });
+  if (!result.ok) throw new Error(result.error);
+  return result;
+}
+
+const rss = (items: string, channel = "<title>T</title>") =>
+  `<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:media="http://search.yahoo.com/mrss/"><channel>${channel}${items}</channel></rss>`;
+
+describe("RSS 2.0", () => {
+  test("reads a podcast", async () => {
+    const result = await parse(
+      rss(
+        `<item><title>One &amp; only</title><link>/one</link><guid isPermaLink="false">ep-1</guid>
+          <pubDate>Tue, 03 Mar 2026 10:30:00 EST</pubDate><dc:creator>Ada</dc:creator>
+          <description>&lt;p&gt;Short&lt;/p&gt;</description>
+          <content:encoded><![CDATA[<p>Long <img src="a.png"></p>]]></content:encoded>
+          <enclosure url="media/1.mp3" length="1234" type="audio/mpeg"/><itunes:duration>1:02:03</itunes:duration></item>`,
+        `<title>Show</title><link>https://example.com/</link><description>About</description><language>en</language>
+          <atom:link rel="self" href="${URL_}"/><atom:link rel="hub" href="https://hub.example.com/"/>
+          <itunes:image href="/art.jpg"/>`,
+      ),
+    );
+    expect(result.warnings).toEqual([]);
+    expect(result.feed).toEqual({
+      format: "rss2", title: "Show", description: "About", language: "en", siteUrl: "https://example.com/",
+      iconUrl: "https://example.com/art.jpg", selfUrl: URL_, hubUrls: ["https://hub.example.com/"],
+    });
+    expect(result.items).toEqual([
+      {
+        id: "ep-1", idSource: "guid", fingerprints: [expect.stringMatching(/^v1:[0-9a-f]{64}$/)],
+        url: "https://example.com/one", title: "One & only", authors: [{ name: "Ada" }],
+        published: "2026-03-03T15:30:00.000Z",
+        summary: { untrustedHtml: "<p>Short</p>" }, contentHtml: { untrustedHtml: '<p>Long <img src="a.png"></p>' },
+        contentBaseUrl: "https://example.com/one",
+        enclosures: [{ url: "https://example.com/blog/media/1.mp3", type: "audio/mpeg", length: 1234, durationSeconds: 3723 }],
+      },
+    ]);
+  });
+
+  test("puts markup written without escaping back together", async () => {
+    const { items } = await parse(rss('<item><guid>g</guid><description><p class="a&amp;b">x &lt; y<br/></p></description></item>'));
+    expect(items[0]!.summary).toEqual({ untrustedHtml: '<p class="a&amp;b">x &lt; y<br></p>' });
+  });
+
+  test("drops addresses that are not web addresses", async () => {
+    const { feed, items } = await parse(
+      rss('<item><guid>g</guid><link>javascript:alert(1)</link><enclosure url="file:///etc/passwd"/></item>', "<link>data:text/html,x</link>"),
+    );
+    expect(feed.siteUrl).toBeUndefined();
+    expect(items[0]!.url).toBeUndefined();
+    expect(items[0]!.enclosures).toEqual([]);
+  });
+
+  test("reads media attachments and email-style authors", async () => {
+    const { items } = await parse(
+      rss('<item><guid>g</guid><author>a@example.com (Ann)</author><media:group><media:content url="/v.mp4" type="video/mp4" duration="90"/></media:group></item>'),
+    );
+    expect(items[0]!.authors).toEqual([{ name: "Ann" }]);
+    expect(items[0]!.enclosures).toEqual([{ url: "https://example.com/v.mp4", type: "video/mp4", durationSeconds: 90 }]);
+  });
+
+  test("reads 0.91", async () => {
+    const { feed } = await parse('<!DOCTYPE rss PUBLIC "-//Netscape//DTD RSS 0.91//EN" "x.dtd"><rss version="0.91"><channel><title>Old</title></channel></rss>');
+    expect(feed).toMatchObject({ format: "rss0.9", title: "Old" });
+  });
+});
+
+describe("RSS 1.0", () => {
+  test("reads items beside the channel, identified by rdf:about", async () => {
+    const { feed, items } = await parse(
+      `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+        <channel rdf:about="x"><title>R</title><link>https://example.com/</link></channel>
+        <image><url>/logo.png</url></image>
+        <item rdf:about="https://example.com/1"><title>First</title><link>https://example.com/1</link><dc:date>2026-01-02</dc:date></item></rdf:RDF>`,
+    );
+    expect(feed).toMatchObject({ format: "rss1", title: "R", iconUrl: "https://example.com/logo.png" });
+    expect(items[0]).toMatchObject({ id: "https://example.com/1", idSource: "rdf-about", title: "First", published: "2026-01-02T00:00:00.000Z" });
+  });
+});
+
+describe("Atom", () => {
+  const atom = (body: string) => `<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="fr">${body}</feed>`;
+
+  test("reads text, HTML, and XHTML constructs, links, and inherited authors", async () => {
+    const { feed, items } = await parse(
+      atom(`<title type="html">A &lt;em&gt;fine&lt;/em&gt; &amp;amp; feed</title><author><name>Fay</name></author>
+        <link href="/" rel="alternate" type="text/html"/><link rel="self" href="atom.xml"/><link rel="http://www.iana.org/assignments/relation/hub" href="https://hub.example.com/"/>
+        <entry xml:base="posts/"><id>tag:example.com,2026:1</id><title>1 &lt; 2</title><link href="one"/>
+          <updated>2026-02-01T08:00:00</updated><summary>plain &lt;b&gt;</summary>
+          <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Hi <a href="x">there</a></p></div></content>
+          <link rel="enclosure" href="f.ogg" type="audio/ogg" length="5"/></entry>
+        <entry><id>2</id><author><name>Gil</name><uri>/gil</uri></author><content type="html">&lt;i&gt;x&lt;/i&gt;</content></entry>`),
+    );
+    expect(feed).toMatchObject({
+      format: "atom", title: "A fine & feed", language: "fr", siteUrl: "https://example.com/",
+      selfUrl: "https://example.com/blog/atom.xml", hubUrls: ["https://hub.example.com/"],
+    });
+    expect(items[0]).toMatchObject({
+      id: "tag:example.com,2026:1", idSource: "atom-id", title: "1 < 2", authors: [{ name: "Fay" }],
+      url: "https://example.com/blog/posts/one", updated: "2026-02-01T08:00:00.000Z", summaryText: "plain <b>",
+      contentHtml: { untrustedHtml: '<p>Hi <a href="x">there</a></p>' },
+      contentBaseUrl: "https://example.com/blog/posts/",
+      enclosures: [{ url: "https://example.com/blog/posts/f.ogg", type: "audio/ogg", length: 5 }],
+    });
+    expect(items[1]).toMatchObject({ authors: [{ name: "Gil", url: "https://example.com/gil" }], contentHtml: { untrustedHtml: "<i>x</i>" } });
+  });
+});
+
+describe("JSON Feed", () => {
+  const json = (value: object) => JSON.stringify({ version: "https://jsonfeed.org/version/1.1", ...value });
+
+  test("reads items, attachments, and hubs", async () => {
+    const { feed, items } = await parse(
+      json({
+        title: "J", home_page_url: "/", hubs: [{ type: "WebSub", url: "https://hub.example.com/" }, { type: "rssCloud", url: "https://c.example.com/" }],
+        authors: [{ name: "Jo" }],
+        items: [{ id: 7, url: "seven", content_html: "<p>7</p>", date_published: "2026-04-05T06:07:08+02:00", attachments: [{ url: "a.mp3", mime_type: "audio/mpeg", duration_in_seconds: 5 }] }],
+      }),
+    );
+    expect(feed).toMatchObject({ format: "json", title: "J", hubUrls: ["https://hub.example.com/"] });
+    expect(items[0]).toMatchObject({
+      id: "7", idSource: "json-id", url: "https://example.com/blog/seven", authors: [{ name: "Jo" }],
+      published: "2026-04-05T04:07:08.000Z", enclosures: [{ url: "https://example.com/blog/a.mp3", type: "audio/mpeg", durationSeconds: 5 }],
+    });
+  });
+
+  test("tolerates wrong types everywhere", async () => {
+    const { items } = await parse(json({ title: 3, hubs: "x", authors: [null, 4], items: [null, 5, { id: {}, title: [], attachments: [null] }] }));
+    expect(items.every((item) => item.idSource === "hash")).toBe(true);
+  });
+});
+
+describe("identity", () => {
+  test.each([
+    ['<item><guid>g</guid><link>/l</link></item>', "guid", "g"],
+    ['<item><link>/l</link><enclosure url="/e.mp3"/></item>', "enclosure", "https://example.com/e.mp3"],
+    ["<item><link>/l</link></item>", "url", "https://example.com/l"],
+    ["<item><title>only</title></item>", "hash", expect.stringMatching(/^sha256:[0-9a-f]{64}$/)],
+  ])("identifies %s by %s", async (item, idSource, id) => {
+    expect((await parse(rss(item))).items[0]).toMatchObject({ idSource, id });
+  });
+
+  const dated = (day: number, title: string) => `<item><guid>same</guid><title>${title}</title><pubDate>0${day} Jan 2026 00:00:00 GMT</pubDate></item>`;
+
+  test("keeps the written identifier on the oldest of a shared one", async () => {
+    const before = await parse(rss(dated(1, "old")));
+    const after = await parse(rss(dated(2, "new") + dated(1, "old")));
+    expect(after.items[1]!.id).toBe(before.items[0]!.id);
+    expect(after.items[0]!.id).toMatch(/^same#[0-9a-f]{16}$/);
+    expect(after.warnings).toHaveLength(1);
+  });
+
+  test("drops exact repeats", async () => {
+    const result = await parse(rss(dated(1, "a") + dated(1, "a")));
+    expect(result.items).toHaveLength(1);
+    expect(result.warnings).toEqual(["1 repeated items were dropped"]);
+  });
+
+  test("gives the same fingerprint whatever the spacing, and shortens huge identifiers", async () => {
+    const a = await parse(rss("<item><guid>g</guid><title>a  b</title></item>"));
+    const b = await parse(rss(`<item><guid>${"g".repeat(5000)}</guid><title>a\nb </title></item>`));
+    expect(b.items[0]!.fingerprints).toEqual(a.items[0]!.fingerprints);
+    expect(b.items[0]).toMatchObject({ idSource: "guid", id: expect.stringMatching(/^sha256:/) });
+  });
+});
+
+describe("limits and bad input", () => {
+  const many = (count: number) => Array.from({ length: count }, (_, i) => `<item><guid>${i}</guid></item>`).join("");
+
+  test("reads only up to maxItems", async () => {
+    const result = await parse(rss(many(5)), { maxItems: 3 });
+    expect(result.items.map((item) => item.id)).toEqual(["0", "1", "2"]);
+    expect(result.warnings).toEqual(["only the first 3 items were read"]);
+    expect((await parse(rss(many(3)), { maxItems: 3 })).warnings).toEqual([]);
+  });
+
+  test("stops keeping text beyond the budget", async () => {
+    const big = `<item><guid>g</guid><description>${"x".repeat(1_000_000)}</description></item>`;
+    const result = await parse(rss(big.repeat(12)));
+    expect(result.items.length).toBeLessThan(9);
+    expect(result.warnings[0]).toMatch(/more text than is kept/);
+  });
+
+  test("returns what arrived of a cut-off feed, and says so", async () => {
+    const result = await parse(rss(many(2)).replace(/<item><guid>1[\s\S]*/, "<item><guid>1</gu"));
+    expect(result.items[0]!.id).toBe("0");
+    expect(result.warnings.some((w) => w.startsWith("damaged:"))).toBe(true);
+  });
+
+  test.each(["", "hello", "<html><body>no</body></html>", '{"items":[]}', "{nope", "<rss", `<a>${"<b>".repeat(500)}`])(
+    "reports %j as not a feed",
+    async (text) => {
+      const result: ParseResult = await parseFeed({ bytes: encode(text), url: URL_ });
+      expect(result.ok).toBe(false);
+    },
+  );
+
+  test("passes on encoding warnings and uses the header", async () => {
+    const bytes = Uint8Array.from([..."<rss version='2.0'><channel><title>caf"].map((c) => c.charCodeAt(0)).concat(0xe9, ...[..."</title></channel></rss>"].map((c) => c.charCodeAt(0))));
+    const result = await parseFeed({ bytes, url: URL_, headers: new Headers({ "content-type": "text/xml; charset=iso-8859-1" }) });
+    expect(result.ok && result.feed.title).toBe("café");
+  });
+
+  test("throws on a caller's mistake", async () => {
+    await expect(parseFeed({ bytes: encode(""), url: "relative" })).rejects.toThrow(TypeError);
+    await expect(parseFeed({ bytes: encode(""), url: URL_, maxItems: -1 })).rejects.toThrow(TypeError);
+  });
+});
