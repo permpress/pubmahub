@@ -51,7 +51,7 @@ Review correctness and safety first, then API surface, boundaries, tests, docs, 
 Owner's rule, 2026-12-03. Write and refactor code by the `write-readable-code` skill. A PR that changes code also gets that skill's readability review, alongside `/code-review`.
 
 1. Give the diff to a fresh subagent with the skill and none of the author's reasoning, because authors cannot see their own gaps.
-2. Fix its findings, in commits apart from behaviour changes, and list each one in the commit message.
+2. Fix each **Require** finding. Fix the others, or explain why they stand. Commit fixes apart from behaviour changes, and list each finding in the commit message.
 3. Fix a bug found on the way as a separate change with its own test.
 
 ## All copy is written and reviewed with the writing skills

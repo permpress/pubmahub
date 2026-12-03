@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `F6` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/shared-feed-packages.md), the API block and D5 |
 | Depends on | F2, F4b |
 | ADRs | None |
 | Branch | `feat/f6-discovery` |
 | PR title | `feat(feeds): discover feeds and hubs` |
 | Size | M |
-| PR | — |
+| PR | [#13](https://github.com/permpress/pubmahub/pull/13) |
 
 ## Goal
 
@@ -36,10 +36,10 @@ The [WebSub Recommendation](https://www.w3.org/TR/websub/#discovery) puts HTTP `
 
 ## Steps
 
-- [ ] Parse `Link` headers.
-- [ ] Read links from an HTML head, in bounded time.
-- [ ] `discoverHubs`: headers, then the feed or page.
-- [ ] `discoverFeeds`: fetch with `safeFetch`; report failures.
+- [x] Parse `Link` headers.
+- [x] Read links from an HTML head, in bounded time.
+- [x] `discoverHubs`: headers, then the feed or page.
+- [x] `discoverFeeds`: fetch with `safeFetch`; report failures.
 
 ## Edge cases (must be covered)
 
@@ -77,8 +77,19 @@ Pages that put feed links outside the head are not found.
 ## Definition of done
 
 - [x] Claimed: this file is in `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Implementation Record
+
+2026-12-03.
+
+- `discoverFeeds` returns `{ ok, feeds }` or `{ ok: false, error }`, and each feed has a `family`. The plan's API block is updated.
+- Hub discovery skips items, so links after them are found.
+- Reviews: a high-effort code review, a medium second round, and readability reviews. Findings and fixes are in the commit messages.
+- Tested with synthetic documents and a fake transport only. No real site was fetched.
+- Left as follow-ups: an XML feed that cannot be read at all is treated as a web page, and a `<base>` applies only to links after it.
+- `feeds` takes `safe-fetch` from the workspace. Releasing `feeds` needs the package check to handle that.
