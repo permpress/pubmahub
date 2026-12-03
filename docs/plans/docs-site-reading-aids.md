@@ -1,0 +1,39 @@
+# Make the docs site's code easier to read, copy, and hand to a language model
+
+- **Status:** In progress
+- **Date:** 2026-12-03
+- **Baseline:** `main` at `7f45af7`, inspected 2026-12-03
+- **Asked for by:** the owner
+- **Builds on:** [docs-site.md](docs-site.md), [0006](../decisions/0006-the-docs-site-is-built-from-the-package-readmes.md)
+- **Todos:** [W4](../todos/ready/W4-reading-aids.md)
+
+## 1. Goal
+
+A reader tells the parts of a code block apart at a glance and copies it with one press. A language model, or a person working with one, reads the same documentation as plain text.
+
+## 2. What the system does today
+
+As of 2026-12-03, `site/highlight.mjs` marks comments, strings, and a few keywords in TypeScript. Shell blocks are plain. Code is copied by selecting it. The site publishes HTML only.
+
+## 3. What others do
+
+The [llms.txt proposal](https://llmstxt.org/) is a Markdown file that names a project, summarizes it, and links to Markdown versions of its pages. We surveyed no other sites.
+
+## 4. Decisions
+
+The owner asked for syntax highlighting, copying of code blocks, and "llm txt files" (2026-12-03). The choices below are the building agent's, which the owner may change.
+
+- **D1. Extend our own highlighter.** It gains numbers, constants, type names, and function calls, and it marks shell blocks. A highlighting library would be a larger dependency than the site's few code blocks need.
+- **D2. A script adds each copy button.** Without JavaScript the pages stay as they are.
+- **D3. The build writes `llms.txt`, `llms-full.txt`, and one Markdown file for each chapter,** from the same sources as the pages. `llms.txt` is the index; `llms-full.txt` holds the three READMEs and the security policy.
+
+## 5. Order of work
+
+| Todo | Delivers | Depends on |
+|---|---|---|
+| W4 | All three | None |
+
+## 6. Risks and open questions
+
+- The site sits under `/pubmahub/`, so `llms.txt` is not at the root of its host, where some tools look.
+- The highlighter reads patterns, not grammar, and can mismark unusual code.
