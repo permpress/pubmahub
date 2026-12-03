@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `W6` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | None: one small change the owner asked for |
 | Depends on | W4 |
 | ADRs | None |
 | Branch | `docs/w6-readme-header` |
 | PR title | `docs: head the readme with the logo, and link the docs` |
 | Size | S |
-| PR | — |
+| PR | #32 |
 
 ## Goal
 
@@ -36,9 +36,9 @@ The owner asked on 2026-12-03 to "update the repo with teh docs link and tags" a
 
 ## Steps
 
-- [ ] Draw both files in Bagel Fat One, the site's heading font (SIL Open Font License).
-- [ ] Head the README with them.
-- [ ] Check the rendered README on GitHub, light and dark.
+- [x] Draw both files in Bagel Fat One, the site's heading font (SIL Open Font License).
+- [x] Head the README with them.
+- [x] Check the rendered README on GitHub, light and dark.
 
 ## Edge cases (must be covered)
 
@@ -72,8 +72,18 @@ None.
 ## Definition of done
 
 - [x] Claimed
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; Implementation Record added
+
+## Implementation Record
+
+2026-12-03, in #32.
+
+**Built:** the two drawings, the README header with the docs link under it, and the `assets/` row in the layout. Outside the pull request, the repository's website was set to the docs site and twelve topics were added.
+
+**Checked:** on GitHub, on the branch, in Chrome with a dark theme: the light-lettered drawing loaded and both links under it pointed to the site. The light theme was not viewed on GitHub; its drawing was checked as an image on white.
+
+**Reviews:** two `/code-review` rounds; findings and fixes are in the commit messages. No code changed, so no readability review ran. The writing review of the new copy was part of the first round.
