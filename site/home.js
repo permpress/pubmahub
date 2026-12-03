@@ -29,16 +29,37 @@ function showAnswer(answerId) {
 
 for (const link of answerLinks) {
   link.addEventListener("click", (event) => {
+    // A modified click asks the browser for a new tab or window.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
     event.preventDefault();
     const chosen = showAnswer(link.dataset.answer);
     history.replaceState(null, "", `#${chosen.id}`);
-    announcement.textContent = chosen.querySelector("h3").textContent;
+    announce(chosen);
+  });
+}
+
+function announce(answer) {
+  const step = answer.closest(".step").querySelector("h2").textContent;
+  announcement.textContent = "";
+  // Set in a later frame, so that choosing the same answer again is announced again.
+  requestAnimationFrame(() => {
+    announcement.textContent = `${step} ${answer.querySelector("h3").textContent}`;
   });
 }
 
 // Shown when the address names nothing: polling, the step most readers repeat.
 const DEFAULT_ANSWER_ID = document.querySelector('a[data-step="poll"]').dataset.answer;
 // The address may name an answer, or a step, which stands for its first answer.
-const linkedId = location.hash.slice(1);
-const linked = answerLinks.find((link) => link.getAttribute("href") === `#${linkedId}`);
-showAnswer(linked ? linked.dataset.answer : DEFAULT_ANSWER_ID);
+function linkedAnswerId() {
+  return answerLinks.find((link) => link.getAttribute("href") === location.hash)?.dataset.answer;
+}
+
+addEventListener("hashchange", () => {
+  const answerId = linkedAnswerId();
+  if (answerId) {
+    showAnswer(answerId);
+  }
+});
+showAnswer(linkedAnswerId() ?? DEFAULT_ANSWER_ID);

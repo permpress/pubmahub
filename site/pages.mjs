@@ -93,7 +93,8 @@ export function homePage() {
   });
   const body = `<main id="content" class="home">
 <h1>Follow a feed <span>from the web to your database</span></h1>
-<p class="lede">Choose the step you are on, then what happened. The code and the next move follow.</p>
+<p class="lede">TypeScript packages for RSS, Atom, JSON Feed, podcasts, and WebSub push, on Node and Cloudflare Workers. Choose the step you are on, then what happened.</p>
+<p>The code leaves out imports. <code>net</code> is what you pass to <code>safeFetch</code>. Other names that the packages do not export stand for your own code.</p>
 <nav aria-label="Steps"><ol class="steps">
 ${stepTabs.join("\n")}
 </ol></nav>
@@ -102,6 +103,10 @@ ${STEPS.map(stepPanel).join("\n")}
 ${codeBlock("npm install @pubmahub/safe-fetch @pubmahub/feeds @pubmahub/websub", "sh")}
 </main>`;
   return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push, on Node and Cloudflare Workers.", root: "", script: "home.js", body });
+}
+
+function chapterName(slug) {
+  return CHAPTERS.find((chapter) => chapter.slug === slug).name;
 }
 
 function answerId(step, answer) {
@@ -118,7 +123,7 @@ ${codeBlock(`${step.sharedCode}\n${answer.code}`, "ts")}</div>
 <h3>${answer.title}</h3>
 <p>${answer.meaning}</p>
 <p><strong>Do next:</strong> ${answer.nextMove}</p>
-<p><a href="guide/${step.chapterSlug}.html">Read the chapter</a></p>
+<p><a href="guide/${step.chapterSlug}.html">Read the chapter: ${chapterName(step.chapterSlug)}</a></p>
 </div>
 </article>`);
   return `<section class="step" id="${step.id}">

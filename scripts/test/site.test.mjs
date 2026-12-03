@@ -104,7 +104,7 @@ test("every link between the pages leads to a file, and to an id when it names o
   const broken = [];
   for (const path of written) {
     const html = await readFile(join(outDir, path), "utf8");
-    for (const [, href] of html.matchAll(/ href="([^"]+)"/g)) {
+    for (const [, href] of html.matchAll(/ (?:href|src)="([^"]+)"/g)) {
       if (/^https?:/.test(href)) {
         continue;
       }

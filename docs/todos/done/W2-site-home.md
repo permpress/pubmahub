@@ -82,8 +82,10 @@ None.
 
 ## Implementation Record
 
-2026-12-03. The home page has five steps and 18 answers. A test writes each answer's code to a temporary project and type-checks it. For polling, subscribing, and receiving, it also checks that the answers match the package's own values.
+2026-12-03. The home page has five steps and 18 answers. A test writes each answer's code to a temporary project and type-checks it. For polling, subscribing, and receiving, it also checks that the answers match the package's own values. Other tests check the order of saves, and that a loaded state is saved only over its revision.
 
-In Chrome: every step and answer link showed exactly its panel. One answer was chosen with the Tab and Return keys. At 356 pixels, no answer made the page scroll sideways. Addresses ending in `#renew` and `#find-error` opened the matching panel.
+The first review found that a save after the hub's answer could undo the hub's check. The page now saves only over the revision it loaded. The websub README's example has the same fault and is fixed separately.
+
+In Chrome, on the first version: every step and answer link showed exactly its panel, one answer was chosen with the Tab and Return keys, and no answer widened a 356 pixel page.
 
 Not checked: the page with JavaScript off in a browser (a test checks that its HTML hides nothing), a screen reader, other browsers, and a real phone. The finding and renewing answers have no package type to compare against.

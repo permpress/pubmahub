@@ -39,29 +39,30 @@ declare function stopPolling(url: string): void;`,
     declarations: `
 import { safeFetch, type Net, type OutboundRequest } from "@pubmahub/safe-fetch";
 import { handleVerification, prepareSubscribe, recordHubResponse, type HubResponseOutcome, type SubscribeOptions, type Subscription } from "@pubmahub/websub";
-declare const previous: Subscription | null, options: SubscribeOptions, net: Net, hubRequest: Request;
-declare function save(state: Subscription): Promise<void>;
-declare function load(callbackId: string): Promise<Subscription>;
+declare const previous: Subscription | null, options: SubscribeOptions, net: Net, hubRequest: Request, callbackIdFromPath: string;
+declare function save(state: Subscription, over?: { onlyIfRevisionIs: number | undefined }): Promise<void>;
+declare function load(callbackId: string): Promise<Subscription | null>;
 declare function sendAgain(request: OutboundRequest, sentRev: number, url: string | undefined): void;
 declare function keepPolling(topic: string): void;`,
     answerType: 'HubResponseOutcome["next"]',
   },
   receive: {
     declarations: `
-import { parseFeed, type ParseResult } from "@pubmahub/feeds";
+import { parseFeed, type Item } from "@pubmahub/feeds";
 import { handleDelivery, type DeliveryResult, type Subscription } from "@pubmahub/websub";
-declare const hubRequest: Request, state: Subscription;
-declare function savePushed(result: ParseResult): Promise<void>;
+declare const hubRequest: Request, callbackIdFromPath: string;
+declare function load(callbackId: string): Promise<Subscription | null>;
+declare function saveItems(items: Item[]): Promise<void>;
 declare function schedulePoll(topic: string): Promise<void>;
 declare function log(message: string): void;`,
     answerType: 'DeliveryResult["kind"]',
   },
   renew: {
     declarations: `
-import { expirePending, needsRenewal, prepareSubscribe, type PreparedRequest, type Subscription } from "@pubmahub/websub";
-declare const state: Subscription, callbackBase: string;
-declare function save(state: Subscription): Promise<void>;
-declare function send(prepared: PreparedRequest): Promise<void>;
+import { safeFetch, type Net } from "@pubmahub/safe-fetch";
+import { expirePending, needsRenewal, prepareSubscribe, type Subscription } from "@pubmahub/websub";
+declare const state: Subscription, callbackBase: string, net: Net;
+declare function save(state: Subscription, over: { onlyIfRevisionIs: number }): Promise<void>;
 declare function keepPolling(topic: string): void;`,
   },
 };
@@ -99,13 +100,57 @@ test("the home page's code type-checks, and its answers are the ones the package
   assert.equal(errors, "");
 });
 
-test("every step and answer is in the page's HTML, so it reads without a script", () => {
-  const html = homePage();
-  for (const step of STEPS) {
-    assert.ok(html.includes(`id="${step.id}"`), step.id);
+function shownCode(stepId, answerName) {
+  const step = STEPS.find((candidate) => candidate.id === stepId);
+  return `${step.sharedCode}\n${step.answers.find((answer) => answer.name === answerName).code}`;
+}
+
+function assertInOrder(code, first, second) {
+  assert.ok(code.includes(first) && code.indexOf(first) < code.indexOf(second), `${first} must come before ${second}`);
+}
+
+test("an answer that tests the package's value tests its own", () => {
+  for (const step of STEPS.filter(({ id }) => CONTEXT[id].answerType)) {
     for (const answer of step.answers) {
-      assert.ok(html.includes(answer.title), answer.title);
+      for (const [, tested] of answer.code.matchAll(/\.(?:outcome|next|kind) === "([^"]+)"/g)) {
+        assert.equal(tested, answer.name, `${step.id}: ${answer.name}`);
+      }
     }
   }
-  assert.doesNotMatch(html, / hidden[ >]/);
+});
+
+test("the code saves in the order the packages ask for", () => {
+  assertInOrder(shownCode("poll", "updated"), "await saveItems(", "await saveState(");
+  assertInOrder(shownCode("subscribe", "await"), "await save(state)", "await safeFetch(");
+  assertInOrder(shownCode("renew", "due"), "await save(prepared.state", "await safeFetch(");
+});
+
+test("a state loaded back is saved only over its own revision", () => {
+  for (const step of STEPS) {
+    for (const answer of step.answers) {
+      const saves = `${step.sharedCode}\n${answer.code}`.match(/await save(State)?\([^;]*;/g) ?? [];
+      for (const save of saves.filter((call) => call !== "await save(state);")) {
+        assert.match(save, /onlyIfRevisionIs/, `${step.id}: ${answer.name}`);
+      }
+    }
+  }
+});
+
+test("every step and answer is in the page's HTML, in order, so it reads without a script", () => {
+  const html = homePage();
+  let readUpTo = 0;
+  for (const step of STEPS) {
+    for (const answer of step.answers) {
+      for (const text of [answer.title, answer.meaning, answer.nextMove]) {
+        const at = html.indexOf(text, readUpTo);
+        assert.ok(at >= 0, `${step.id}: ${text}`);
+        readUpTo = at;
+      }
+    }
+  }
+  assert.doesNotMatch(html, /\shidden(\s|=|>)/);
+});
+
+test("the home page's script can pick its default step", () => {
+  assert.match(homePage(), /data-step="poll"/);
 });
