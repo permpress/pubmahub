@@ -25,6 +25,12 @@ describe("Link headers", () => {
     ]);
   });
 
+  test("reads spaces that lead nowhere quickly", () => {
+    const started = Date.now();
+    parseLinkHeader(`<https://h.example.com/>; rel=self,${" ".repeat(100_000)}x`, URL_);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   test("reads a long hostile header quickly", () => {
     const started = Date.now();
     for (const header of ["<".repeat(100_000), `<a>;${" ".repeat(100_000)}`, `<a>; t="${"\\\\".repeat(50_000)}`, ",".repeat(100_000)]) {
@@ -58,6 +64,22 @@ describe("discovering hubs", () => {
     expect(hubs('<html><head><link rel="hub" href="javascript:x"></head></html>', { link: "<ftp://x/>; rel=hub" })).toEqual({ hubs: [], source: "none" });
   });
 
+  test("finds a hub that follows more items than parsing would keep", () => {
+    const rss = `<rss version="2.0" xmlns:a="http://www.w3.org/2005/Atom"><channel>${"<item><guid>g</guid></item>".repeat(600)}<a:link rel="hub" href="https://late.example.com/"/></channel></rss>`;
+    expect(hubs(rss).hubs).toEqual(["https://late.example.com/"]);
+  });
+
+  test("passes over what noscript and template hold, and keeps reading", () => {
+    const page = '<head><noscript><img src=x><link rel=hub href="https://no.example.com/"></noscript><template><div></div></template><link rel=hub href="https://yes.example.com/">';
+    expect(hubs(page).hubs).toEqual(["https://yes.example.com/"]);
+  });
+
+  test("reads a flood of end tags over a nested head quickly", () => {
+    const started = Date.now();
+    hubs(`<head>${"<template>".repeat(2000)}${"</x>".repeat(1_000_000)}`);
+    expect(Date.now() - started).toBeLessThan(1500);
+  });
+
   test("reads a deeply nested head quickly", () => {
     const started = Date.now();
     expect(hubs(`<head>${"<template>".repeat(200_000)}`).source).toBe("none");
@@ -87,19 +109,28 @@ describe("discovering feeds", () => {
     expect(await discoverFeeds(URL_, net(page))).toEqual({
       ok: true,
       feeds: [
-        { url: "https://example.com/rss", format: "rss", title: "Posts & more" },
-        { url: "https://example.com/blog/atom", format: "atom" },
+        { url: "https://example.com/rss", family: "rss", title: "Posts & more" },
+        { url: "https://example.com/blog/atom", family: "atom" },
       ],
     });
   });
 
   test("returns the address itself when it is a feed", async () => {
     const feed = '<rss version="2.0"><channel><title>T</title><item/></channel></rss>';
-    expect(await discoverFeeds(URL_, net(feed))).toEqual({ ok: true, feeds: [{ url: URL_, format: "rss", title: "T" }] });
+    expect(await discoverFeeds(URL_, net(feed))).toEqual({ ok: true, feeds: [{ url: URL_, family: "rss", title: "T" }] });
   });
 
   test("reports an empty list for a page without feeds", async () => {
     expect(await discoverFeeds(URL_, net("<p>hello</p>"))).toEqual({ ok: true, feeds: [] });
+  });
+
+  test("cuts a feed's own title short", async () => {
+    const result = await discoverFeeds(URL_, net(`<rss version="2.0"><channel><title>${"t".repeat(5000)}</title></channel></rss>`));
+    expect(result.ok && result.feeds[0]!.title).toHaveLength(512);
+  });
+
+  test("reports unreadable JSON as an error, not as a site without feeds", async () => {
+    expect(await discoverFeeds(URL_, net('{"items": '))).toEqual({ ok: false, error: expect.stringContaining("not a feed") });
   });
 
   test.each([

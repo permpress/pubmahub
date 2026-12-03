@@ -17,6 +17,9 @@ export type Reading =
   | { ok: true; feed: FeedInfo; drafts: Draft[]; warnings: string[] }
   | { ok: false; error: string };
 
+/** How many items to map, or "none" to pass over them all and read only the feed's details. */
+export type ItemsWanted = number | "none";
+
 class NotAFeed extends Error {}
 
 function kindOf(root: XmlElement): Kind {
@@ -40,7 +43,7 @@ function isItem(kind: Kind, element: XmlElement, depth: number): boolean {
   return depth === 1 || depth === 2;
 }
 
-export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: number): Reading {
+export function readFeedXml(chunks: Iterable<string>, url: string, wanted: ItemsWanted): Reading {
   const drafts: Draft[] = [];
   const warnings: string[] = [];
   /** The open elements; a node is undefined where nothing is kept. */
@@ -82,8 +85,10 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
           return undefined;
         }
         if (!item && isItem(kind!, element, depth)) {
-          if (drafts.length >= maxItems) {
-            warnings.push(`only the first ${maxItems} items were read`);
+          // Nothing under an element that is not kept is kept either.
+          if (wanted === "none") return void path.push(undefined);
+          if (drafts.length >= wanted) {
+            warnings.push(`only the first ${wanted} items were read`);
             return "stop";
           }
           item = { node, depth };
@@ -94,6 +99,7 @@ export function readFeedXml(chunks: Iterable<string>, url: string, maxItems: num
           path.push(parent ? node : undefined);
           if (!item && depth === 1 && element.name === "channel") channel ??= node;
         }
+        if (!path.at(-1)) return undefined;
         let cost = ELEMENT_COST;
         for (const [name, value] of element.attributes) cost += name.length + value.length;
         return keep(cost);

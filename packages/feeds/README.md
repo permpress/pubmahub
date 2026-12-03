@@ -23,11 +23,11 @@ if (found.ok) console.log(found.feeds);
 const { hubs, self, source } = discoverHubs({ bytes, headers: response.headers, url: response.url });
 ```
 
-`discoverFeeds` fetches the address with `@pubmahub/safe-fetch`. A feed at that address is returned itself. Otherwise you get up to 20 feeds that the page's head links as RSS, Atom, or JSON Feed. A failed request or an error status returns `ok: false`, so you can tell it from a page without feeds.
+`discoverFeeds` fetches the address with `@pubmahub/safe-fetch`. A feed at that address is returned itself. Otherwise you get up to 20 feeds that the page's head links, each with its `family`: `rss`, `atom`, or `json`. A failed request, an error status, or unreadable JSON returns `ok: false`, so you can tell it from a page without feeds.
 
 `discoverHubs` reads a response you already have. If the `Link` header names a hub, its hubs and topic address are used. Otherwise they come from the feed, or from the head of an HTML page, with the header's topic address as a fallback.
 
-Both look only at the head of a page, and stop after 2,000 elements. Common paths such as `/feed` are not guessed. Page text is decoded as UTF-8 unless the headers or a byte order mark say otherwise.
+`discoverHubs` throws if `url` is not an absolute web address. Both functions look only at the head of a page, ignore links inside `noscript` and `template`, and stop at 50 levels of nesting. Common paths such as `/feed` are not guessed. Page text is decoded as UTF-8 unless the headers or a byte order mark say otherwise.
 
 ## Treat everything as untrusted
 

@@ -1,6 +1,6 @@
 import { chooseEncoding, decodeChunks } from "./encoding.ts";
 import { JSON_LIMIT, readJsonFeed } from "./json-feed.ts";
-import { readFeedXml, type Reading } from "./xml-feed.ts";
+import { readFeedXml, type ItemsWanted, type Reading } from "./xml-feed.ts";
 
 export interface DocumentInput {
   bytes: Uint8Array;
@@ -15,16 +15,20 @@ function startsLikeJson(bytes: Uint8Array, label: string): boolean {
   return start.trimStart().startsWith("{");
 }
 
+export type DocumentReading = Reading & { syntax: "json" | "markup" };
+
+function readJson(bytes: Uint8Array, label: string, url: string, wanted: ItemsWanted): Reading {
+  if (bytes.length > JSON_LIMIT) return { ok: false, error: `JSON feeds over ${JSON_LIMIT} bytes are not read` };
+  return readJsonFeed(new TextDecoder(label).decode(bytes), url, wanted === "none" ? 0 : wanted);
+}
+
 /** Reads a document as a feed, choosing its encoding and format. */
-export function readDocument({ bytes, headers, url }: DocumentInput, maxItems: number): Reading {
+export function readDocument({ bytes, headers, url }: DocumentInput, wanted: ItemsWanted): DocumentReading {
   const encoding = chooseEncoding(bytes, headers);
-  let reading: Reading;
-  if (startsLikeJson(bytes, encoding.label)) {
-    if (bytes.length > JSON_LIMIT) return { ok: false, error: `JSON feeds over ${JSON_LIMIT} bytes are not read` };
-    reading = readJsonFeed(new TextDecoder(encoding.label).decode(bytes), url, maxItems);
-  } else reading = readFeedXml(decodeChunks(bytes, encoding.label), url, maxItems);
+  const syntax = startsLikeJson(bytes, encoding.label) ? "json" : "markup";
+  const reading = syntax === "json" ? readJson(bytes, encoding.label, url, wanted) : readFeedXml(decodeChunks(bytes, encoding.label), url, wanted);
   if (reading.ok) reading.warnings.unshift(...encoding.warnings);
-  return reading;
+  return { ...reading, syntax };
 }
 
 /** The whole document as text, for pages that are not feeds. */
