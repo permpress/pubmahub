@@ -20,6 +20,33 @@
 
 ## Releases
 
-The project does not publish releases or deploy from CI. Node is pinned in `.nvmrc` and pnpm in `packageManager`. pnpm refuses versions published less than seven days ago, matching the Dependabot cooldown, and no dependency runs an install script. Dependabot security updates skip the cooldown; for an urgent fix younger than seven days, add it to `minimumReleaseAgeExclude` with a reason and a review date.
+Nothing is published yet, and nothing deploys. Every release needs the owner's yes. `make check-package` builds each publishable package, checks the packed files, and installs the tarball into an empty project.
+
+### The first version of a package is staged by hand
+
+npm's trusted publishing is configured in a package's settings, so the package must exist first. The owner needs npm 11.15.0 or later (`npm --version`) and must be signed in with two-factor authentication. Stop if any command fails:
+
+```sh
+make ci &&
+node scripts/check-package.mjs --out release &&
+npm stage publish ./release/pubmahub-safe-fetch-0.1.0.tgz --access public
+npm stage list @pubmahub/safe-fetch      # find the stage id
+npm stage download <stage-id>            # inspect what will be published
+npm stage approve <stage-id>
+```
+
+npm's web documentation says a new name can be staged, but the help bundled with npm 11.17.0 says the package must already exist. If staging the new name is refused, publish the same checked tarball with `npm publish <tarball> --access public`.
+
+Staging a new name publishes a public `0.0.0-stage` placeholder. A version staged from a laptop carries no provenance.
+
+Then, in the package's npm settings, add a trusted publisher (repository `permpress/pubmahub`, workflow `release.yml`, environment `npm`) that may only stage, and require two-factor authentication while disallowing tokens. npm expects the first publish through a new trusted publisher within two days.
+
+### Later versions are staged by CI
+
+Raise the version in a PR. After it merges, run the Release workflow on `main`. Inspect the staged version with `npm stage download <stage-id>`, then approve it. The job holding the publishing permission runs no repository code. Source: npm's [staged publishing](https://docs.npmjs.com/staged-publishing) and [trusted publishing](https://docs.npmjs.com/trusted-publishers) documentation, read 2026-12-03.
+
+## Toolchain
+
+Node is pinned in `.nvmrc` and pnpm in `packageManager`. pnpm refuses versions published less than seven days ago, matching the Dependabot cooldown, and no dependency runs an install script. Dependabot security updates skip the cooldown; for an urgent fix younger than seven days, add it to `minimumReleaseAgeExclude` with a reason and a review date.
 
 Actions are pinned by version and recorded in `.github/workflows/actions.lock`. After changing an action, run `gh actions-lock`.

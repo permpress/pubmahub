@@ -61,7 +61,7 @@ scripts/                            repo tooling (todo board, doc-index check, w
 make check     # docs checks and type check (needs pnpm install)
 make todos     # print the todo board (derived; never committed)
 make doctor    # are the required tools installed?
-make ci        # check + test: what CI runs
+make ci        # check + test + check-package: what CI runs
 ```
 
 Detail: `docs/agents/commands.md`.

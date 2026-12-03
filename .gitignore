@@ -23,6 +23,7 @@
 node_modules/
 target/
 dist/
+release/
 coverage/
 .wrangler/
 

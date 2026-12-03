@@ -8,9 +8,10 @@
 | `make check-docs` | `scripts/check-todos.mjs` (board consistency), `scripts/check-doc-indexes.mjs` (every doc is indexed), `scripts/check-fact-log.mjs` (fact-check logs add up) |
 | `make check-code` | `tsc` on the packages. No linter yet; `.jscpd.json` is ready for `npx jscpd .` |
 | `make test` | Repo script tests, and package tests on Node and in a local Workers runtime. Run `pnpm install` first. Nothing runs on a deployed Worker |
+| `make check-package` | `scripts/check-package.mjs`: build, pack, check the files, and use the tarball from an empty project |
 | `make todos` | Prints the derived todo board |
 | `make doctor` | Verifies required tools are installed |
-| `make ci` | `check` + `test`: the whole fast lane |
+| `make ci` | `check` + `test` + `check-package`: the whole fast lane |
 
 ## Pin tool versions in one place
 

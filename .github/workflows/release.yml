@@ -1,0 +1,65 @@
+name: Release
+
+# Stages a version on npm. Nothing becomes installable until a maintainer approves it with 2FA.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The whole test toolchain runs here, so nothing built in this job is published.
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version-file: .nvmrc, package-manager-cache: false }
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: make ci
+
+  # A fresh checkout that runs only the build and the package check. No publishing token.
+  pack:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version-file: .nvmrc, package-manager-cache: false }
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node scripts/check-package.mjs --out release
+      - uses: actions/upload-artifact@v7.0.2
+        with: { name: tarballs, path: release/*.tgz, if-no-files-found: error }
+
+  # Runs no repository code: it only hands the checked tarball to npm.
+  stage:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with: { name: tarballs, path: release }
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org", package-manager-cache: false }
+      - run: |
+          for tarball in release/*.tgz; do
+            npm stage publish "./$tarball" --access public
+          done

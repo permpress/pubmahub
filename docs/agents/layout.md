@@ -6,7 +6,7 @@
 | `package.json`, `pnpm-lock.yaml` | Private workspace root and development dependencies (pnpm) |
 | `pnpm-workspace.yaml`, `vitest.config.mts`, `tsconfig*.json` | Workspace, test, and type settings |
 | `docs/` | Everything written down; see [docs/README.md](../README.md) |
-| `scripts/` | Repo tooling: todo, doc-index and fact-log checks; bare-clone and worktree helpers |
+| `scripts/` | Repo tooling: todo, doc-index, fact-log and package checks; package build; bare-clone and worktree helpers |
 | `.github/` | Workflows, dependabot, PR and issue templates |
 
 ## One home per concept
