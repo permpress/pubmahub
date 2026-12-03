@@ -27,7 +27,6 @@ async function isAuthorised(request: Request, token: string): Promise<boolean> {
   return given.reduce((difference, byte, i) => difference | (byte ^ expected[i]!), 0) === 0;
 }
 
-/** The subscription without anything that would let a reader of the output act on it. */
 const cut = (value: string | null) => value?.slice(0, KEPT_CHARS) ?? null;
 
 function signatureMethodOf(request: Request): string | null {
@@ -36,6 +35,7 @@ function signatureMethodOf(request: Request): string | null {
   return SIGNATURE_METHODS.has(method) ? method : "other";
 }
 
+/** The subscription without anything that would let a reader of the output act on it. */
 function redacted(state: Subscription | undefined) {
   if (!state) return null;
   const { rev, topic, hub, active, pending, replaced, abandoned, leaving, setbacks, ended } = state;
@@ -143,10 +143,11 @@ export class Ledger {
   }
 
   private async publish(origin: string): Promise<Response> {
-    await this.storage.put("entries", [...(await this.entryTimes()), new Date().toISOString()]);
+    const times = await this.entryTimes();
+    await this.storage.put("entries", [...times, new Date().toISOString()]);
     const body = new URLSearchParams({ "hub.mode": "publish", "hub.url": `${origin}/feed` }).toString();
     const result = await safeFetch({ url: this.env.HUB, method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body, followRedirects: false }, makeNet());
-    const summary = { status: result.ok ? result.status : result.reason };
+    const summary = { status: result.ok ? result.status : result.reason, entry: `urn:pubmahub:live-test:${times.length}` };
     await this.note("publish", summary);
     return Response.json(summary);
   }

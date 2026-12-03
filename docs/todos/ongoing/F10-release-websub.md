@@ -36,8 +36,8 @@ No real hub has talked to the code, and no deployed Worker has been probed for w
 
 ## Steps
 
-- [ ] Make `websub` build and pass the package check.
-- [ ] Write the test Worker and its driver, and try them locally.
+- [x] Make `websub` build and pass the package check.
+- [x] Write the test Worker and its driver, and try them locally.
 - [ ] With the owner's typed yes: deploy, run, record, and delete the Worker.
 - [ ] The owner publishes the first version.
 
@@ -73,9 +73,17 @@ The public hub states no limits or terms of its own beyond Google's, and may not
 ## Definition of done
 
 - [x] Claimed: this file is in `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
 - [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Preparation record
+
+2026-12-03. `websub` 0.1.0 passes the package check. The test Worker bundles, passes a round trip against a pretend hub in a local Workers runtime, and refused control requests without the token in a local run.
+
+Reviews: a high-effort security review (3 findings), a low second round (4), and a readability review. Findings and fixes are in the commit messages.
+
+**Pending, each needing the owner's typed yes:** deploying the Worker, which contacts a public hub and probes private addresses; and publishing the first version. No real hub has been contacted.

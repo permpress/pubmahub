@@ -4,7 +4,7 @@ A temporary Cloudflare Worker that checks the packages against a real hub, and p
 
 **Running it deploys to your Cloudflare account, contacts a public hub, and asks Cloudflare's network for private addresses.** An agent needs the owner's typed yes first.
 
-`make test` runs the same round trip against a pretend hub inside a local Workers runtime, with nothing leaving your machine.
+`make test` runs the same round trip against a pretend hub inside a local Workers runtime, with nothing leaving your machine. Running `run.mjs` against `wrangler dev` is different: its probe asks your own network for private addresses and looks up public test names.
 
 ## Run it
 

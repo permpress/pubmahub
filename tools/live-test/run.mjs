@@ -27,23 +27,39 @@ async function waitFor(what, isDone) {
   }
 }
 
-/** Asks the hub for a change, and fails at once if it does not accept the request. */
+let failed = false;
+function fail(reason) {
+  failed = true;
+  console.error(reason);
+}
+
+/**
+ * Asks the hub for a change. A refusal ends the step. An unclear answer fails the run but
+ * lets the step wait, because the hub may have the request and still check it.
+ */
 async function ask(change) {
   const answer = await control(change);
   console.log(`${change}:`, answer);
-  if (answer.next !== "await") throw new Error(`the hub did not accept the ${change} request`);
+  if (answer.next === "failed") throw new Error(`the hub refused the ${change} request`);
+  if (answer.next !== "await") fail(`the hub gave no clear answer to the ${change} request`);
 }
 
-/** Signed by the hub, verified, and parsed into items: nothing less counts. */
-const isProof = (entry) => entry.what === "post" && entry.kind === "delivery" && Boolean(entry.signatureMethod) && Array.isArray(entry.items);
+async function publish() {
+  const answer = await control("publish");
+  console.log("publish:", answer);
+  if (!(answer.status >= 200 && answer.status < 300)) throw new Error("the hub did not accept the publication");
+  return answer.entry;
+}
 
-let failed = false;
+/** The published entry, signed by the hub, verified, and parsed: nothing less counts. */
+const proves = (published) => (entry) =>
+  entry.what === "post" && entry.kind === "delivery" && Boolean(entry.signatureMethod) && Array.isArray(entry.items) && entry.items.includes(published);
+
 async function attempt(step) {
   try {
     await step();
   } catch (error) {
-    failed = true;
-    console.error(error.message);
+    fail(error.message);
   }
 }
 
@@ -51,8 +67,8 @@ await attempt(async () => {
   await ask("subscribe");
   const verified = await waitFor("the hub's check", ({ subscription }) => subscription?.active);
   console.log("verified:", verified.subscription.active);
-  console.log("publish:", await control("publish"));
-  const delivered = await waitFor("a signed delivery", ({ log }) => log.some(isProof));
+  const published = await publish();
+  const delivered = await waitFor("a signed delivery of the new entry", ({ log }) => log.some(proves(published)));
   console.log("delivery:", delivered.log.filter((entry) => entry.what === "post"));
 });
 // Whatever happened, ask the hub to forget us before the Worker is deleted.
