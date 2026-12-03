@@ -14,7 +14,7 @@
 
 ## Goal
 
-Anyone can install `@pubmahub/feeds` from npm, and an application polls a feed with the installed packages.
+Anyone can install `@pubmahub/feeds` from npm, and a fresh project polls a feed with the installed packages.
 
 ## Context
 
@@ -37,8 +37,8 @@ Anyone can install `@pubmahub/feeds` from npm, and an application polls a feed w
 
 - [x] Build and pack `feeds`; install both tarballs into an empty project.
 - [x] Hold back a package whose workspace dependency is not on npm.
-- [x] The owner publishes the first version.
-- [x] An application polls a feed with the installed packages.
+- [x] The owner publishes the first version and adds a trusted publisher.
+- [x] A fresh project polls a feed with the installed packages.
 
 ## Edge cases (must be covered)
 
@@ -105,7 +105,7 @@ Reviews: a high-effort code review (3 findings), a low second round (2), and a r
 2026-12-03.
 
 - The owner published `@pubmahub/feeds` 0.1.0 with `scripts/first-release.sh`.
-- A fresh project installed it and `safe-fetch` 0.1.2 from npm, discovered a feed, and polled two real feeds: content and authors arrived, and each second poll was `unchanged`. Its `dist` and README matched a build of `main`.
-- The trial was a short script on Node, not a full application, and nothing ran on Workers.
+- A fresh project installed it and `safe-fetch` 0.1.2 from npm, discovered a feed, and polled two real feeds: content and authors arrived, and each second poll was `unchanged`. The package's `dist` and README matched a build of `main`.
+- The fresh project was a short script on Node. No full application has used the packages, and nothing ran on Workers.
 - The first version was staged from the owner's machine, so it carries no provenance.
-- Not confirmed: that a trusted publisher is configured for `feeds`.
+- The owner confirmed adding a trusted publisher for `feeds`. Version 0.1.1, with no code changes, is its first release through it.

@@ -1,6 +1,6 @@
 {
   "name": "@pubmahub/feeds",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Parse, discover, and poll RSS, Atom, and JSON feeds, podcasts included. For Node and Cloudflare Workers.",
   "keywords": [
     "rss",
