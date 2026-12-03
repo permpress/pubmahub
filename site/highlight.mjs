@@ -12,8 +12,9 @@ function tokenPattern(parts, flags) {
 const WORD_START = /(?<![\w$])(?<!(?<!\.)\.)/.source;
 // Rejects `newer` and the property keys `new:` and `new?:`.
 const WORD_END = /(?![\w$]|\??:)/.source;
-// `default` takes a colon in a `switch`, so at the start of a line it needs no `WORD_END`.
-const SWITCH_DEFAULT = /(?<=^[ \t]*)default(?=:)/.source;
+// `default` takes a colon in a `switch`, so at the start of a line it needs no `WORD_END`. A line
+// that ends in a comma is an object key instead.
+const SWITCH_DEFAULT = /(?<=^[ \t]*)default(?=:(?![^\n]*,[ \t]*$))/.source;
 const wholeWord = (words) => `${WORD_START}(?:${words})${WORD_END}`;
 
 const KEYWORDS = [
@@ -21,7 +22,7 @@ const KEYWORDS = [
   "extends", "finally", "for", "from", "function", "if", "import", "in", "instanceof", "interface", "let", "new",
   "of", "return", "switch", "throw", "try", "typeof", "while", "yield",
   // Only before a name, as in `type Options`, because `type` is also a common variable name.
-  "type(?=\\s+[A-Za-z_$])",
+  "type(?=\\s+(?!(?:as|in|instanceof|of)\\b)[A-Za-z_$])",
 ].join("|");
 
 // The words that stand for themselves.

@@ -6,7 +6,7 @@ import { after, before, test } from "node:test";
 import { buildSite } from "../../site/build.mjs";
 import { CHAPTERS } from "../../site/chapters.mjs";
 import { highlight } from "../../site/highlight.mjs";
-import { SITE_URL } from "../../site/llms.mjs";
+import { noteAsMarkdown, SITE_URL } from "../../site/llms.mjs";
 import { absoluteLinks, installCommand, INTRO, readSections, renderMarkdown, REPOSITORY_URL } from "../../site/markdown.mjs";
 import { chapterPage } from "../../site/pages.mjs";
 
@@ -180,6 +180,29 @@ for (const [what, markdown, expected] of [
     assert.equal(absoluteLinks(markdown, "packages/feeds/README.md"), expected);
   });
 }
+
+for (const [what, markdown] of [
+  ["a tilde fence", "~~~ts\nhandlers[type](event)\n~~~"],
+  ["an indented block", "    handlers[type](event)"],
+  ["inline code over two lines", "`a\n[x](y.md)`"],
+  ["brackets that are not a link", "\\[not a link\\](b.md)"],
+  ["an address with an escaped bracket", "[a](foo\\)bar.md)"],
+]) {
+  test(`text that the rewrite would change in ${what} is refused`, () => {
+    assert.throws(() => absoluteLinks(markdown, "x.md"), /x\.md (would read differently|has a relative link)/);
+  });
+}
+
+for (const note of ['<a href="https://example.com">x</a>', '<span class="c">x</span>', "line<br/>"]) {
+  test(`a side note with ${note.split(/[ >/]/)[0]}> and more is refused`, () => {
+    assert.throws(() => noteAsMarkdown(note), /has no Markdown form here/);
+  });
+}
+
+test("an object key named default, and type before in, are not keywords", () => {
+  assert.equal(highlight("  default: 1,", "ts"), `  default: ${mark("constant", "1")},`);
+  assert.equal(highlight("if (type in map) {}", "ts"), `${mark("keyword", "if")} (type ${mark("keyword", "in")} map) {}`);
+});
 
 test("a relative link the rewrite cannot find is refused by file", () => {
   assert.throws(() => absoluteLinks("[a\n](../x.md\n'T')", "x.md"), /x\.md has a relative link the text files cannot carry/);

@@ -61,8 +61,9 @@ ${absoluteLinks(reference, file)}
 const NOTE_MARKS = new Map([["strong", "**"], ["em", "*"], ["code", "`"]]);
 
 /** Rewrites a side note's HTML, which may use only the tags in `NOTE_MARKS`. */
-function noteAsMarkdown(note) {
-  return note.replace(/<\/?(\w+)>/g, (tag, name) => {
+export function noteAsMarkdown(note) {
+  // `name` is all that stands between the brackets, so a tag with attributes is not in `NOTE_MARKS`.
+  return note.replace(/<\/?([^<>]+)>/g, (tag, name) => {
     if (!NOTE_MARKS.has(name)) {
       throw new Error(`the side note "${note}" uses ${tag}, which has no Markdown form here`);
     }

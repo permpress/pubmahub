@@ -99,6 +99,10 @@ export function absoluteLinks(markdown, file) {
       throw new Error(`${file} has a relative link the text files cannot carry: ${token.href}. Write it as [text](address)`);
     }
   });
+  // Absolute addresses render as the relative ones did, so any difference is a wrong replacement.
+  if (renderMarkdown(rewritten, file) !== renderMarkdown(markdown, file)) {
+    throw new Error(`${file} would read differently with its links made absolute: look for "](" in code or after a backslash`);
+  }
   return rewritten;
 }
 
