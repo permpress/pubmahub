@@ -8,7 +8,7 @@
 | Depends on | F2 |
 | ADRs | [0004](../../decisions/0004-packages-are-public-on-npm.md) |
 | Branch | `build/f3-release-safe-fetch` |
-| PR title | `build(safe-fetch): publish the first version` |
+| PR title | `build(safe-fetch): prepare the first release` |
 | Size | M |
 | PR | — |
 
@@ -32,12 +32,13 @@ The npm organization exists, by the owner's report. Security reports go through 
 |---|---|
 | `packages/safe-fetch/package.json`, `README.md` | public metadata, security reporting |
 | `scripts/check-package.mjs` | (new) packed-content check |
+| `scripts/build-package.mjs`, `packages/safe-fetch/tsconfig.build.json` | (new) build |
 | `.github/workflows/release.yml` | (new) staged publish |
 
 ## Steps
 
-- [ ] Link security reporting from the package README.
-- [ ] Add the build and the packed-content check.
+- [x] Link security reporting from the package README.
+- [x] Add the build and the packed-content check.
 - [ ] With the owner's typed yes, stage the first version for their approval.
 - [ ] Bind trusted publishing, then disallow tokens.
 
@@ -77,3 +78,9 @@ The release waits for two-factor sign-in on npm and the owner's approval.
 - [ ] `/writing-review` run on any prose
 - [ ] `make check` and `make test` green
 - [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Preparation record
+
+2026-12-03. Version 0.1.0 builds, packs, installs into an empty project, and type-checks there. The release workflow has never run.
+
+**Outstanding, for the owner:** stage and approve the first version, then bind trusted publishing. Commands: [ci-and-release](../../agents/ci-and-release.md). This todo stays in `ongoing/` until a fresh project installs the release.

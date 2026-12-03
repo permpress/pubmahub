@@ -61,6 +61,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: make check-code
       - run: make test
+      - run: make check-package
 
   # The only required status check in branch protection. Passes when every needed job passed or was skipped.
   gate:

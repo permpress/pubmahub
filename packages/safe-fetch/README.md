@@ -1,6 +1,10 @@
 # @pubmahub/safe-fetch
 
-Request addresses that strangers chose, such as feed, image, and hub URLs, with checks against reaching private networks. It runs on Node 24 and on Cloudflare Workers. It is not yet published.
+Request addresses that strangers chose, such as feed, image, and hub URLs, with checks against reaching private networks. It runs on Node 24 and on Cloudflare Workers.
+
+```sh
+npm install @pubmahub/safe-fetch
+```
 
 ```ts
 import { safeFetch } from "@pubmahub/safe-fetch";
@@ -50,3 +54,11 @@ The transport resolves the host, refuses it if any address is not public, and le
 The lookup is advisory: `fetch` may receive a different answer. We found no documented guarantee that Workers `fetch` cannot reach private addresses, and no deployed Worker has been probed yet. **Assume DNS rebinding is possible**, and do not give such a Worker access to private networks.
 
 Each hop to a named host costs two extra subrequests, and sends the name to the resolver.
+
+## Report a security problem
+
+Use [private vulnerability reporting](https://github.com/permpress/pubmahub/security/advisories/new). Do not open a public issue.
+
+## Licence
+
+MIT.
