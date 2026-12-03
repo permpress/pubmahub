@@ -3,15 +3,22 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 // Package tests run twice, on Node and inside the Workers runtime.
 // Files named *.node.test.ts need Node and run only there.
-const include = ["packages/*/test/**/*.test.ts"];
+const include = ["packages/*/test/**/*.test.ts", "tools/*/test/**/*.test.ts"];
 
 // Packages test against each other's source, so nothing needs building first.
-const alias = { "@pubmahub/safe-fetch": new URL("packages/safe-fetch/src/index.ts", import.meta.url).pathname };
+// Longer names first: an alias also matches what follows it.
+const source = (path: string) => new URL(`packages/${path}`, import.meta.url).pathname;
+const alias = {
+  "@pubmahub/safe-fetch/workers": source("safe-fetch/src/workers.ts"),
+  "@pubmahub/safe-fetch": source("safe-fetch/src/index.ts"),
+  "@pubmahub/feeds": source("feeds/src/index.ts"),
+  "@pubmahub/websub": source("websub/src/index.ts"),
+};
 
 export default defineConfig({
   test: {
     projects: [
-      { resolve: { alias }, test: { name: "node", include, exclude: [...configDefaults.exclude, "**/workers-runtime.test.ts"] } },
+      { resolve: { alias }, test: { name: "node", include, exclude: [...configDefaults.exclude, "**/workers-runtime.test.ts", "tools/**"] } },
       {
         resolve: { alias },
         plugins: [

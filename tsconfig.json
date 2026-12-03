@@ -7,12 +7,26 @@
     "paths": {
       "@pubmahub/safe-fetch": [
         "./packages/safe-fetch/src/index.ts"
+      ],
+      "@pubmahub/safe-fetch/node": [
+        "./packages/safe-fetch/src/node.ts"
+      ],
+      "@pubmahub/safe-fetch/workers": [
+        "./packages/safe-fetch/src/workers.ts"
+      ],
+      "@pubmahub/feeds": [
+        "./packages/feeds/src/index.ts"
+      ],
+      "@pubmahub/websub": [
+        "./packages/websub/src/index.ts"
       ]
     }
   },
   "include": [
     "packages/*/src/**/*",
     "packages/*/test/**/*",
+    "tools/*/src/**/*",
+    "tools/*/test/**/*",
     "vitest.config.mts"
   ]
 }

@@ -1,5 +1,6 @@
 packages:
   - packages/*
+  - tools/*
 
 # Refuse versions published less than seven days ago, matching the Dependabot cooldown.
 minimumReleaseAge: 10080

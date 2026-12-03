@@ -1,17 +1,43 @@
 {
   "name": "@pubmahub/websub",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Subscribe to WebSub hubs and receive their deliveries",
+  "version": "0.1.0",
+  "description": "Subscribe to WebSub hubs, answer their checks, and receive signed deliveries. For Node and Cloudflare Workers.",
+  "keywords": [
+    "websub",
+    "pubsubhubbub",
+    "feeds",
+    "cloudflare-workers"
+  ],
   "license": "MIT",
+  "author": "permpress",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/permpress/pubmahub.git",
+    "directory": "packages/websub"
+  },
+  "homepage": "https://github.com/permpress/pubmahub/tree/main/packages/websub#readme",
+  "bugs": "https://github.com/permpress/pubmahub/issues",
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs"
   },
   "dependencies": {
     "@pubmahub/safe-fetch": "workspace:^"
-  },
-  "engines": {
-    "node": ">=24"
   }
 }
