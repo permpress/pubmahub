@@ -1,4 +1,4 @@
-# A confirmed subscription stays pending
+# A hub's confirmation is lost
 
 | File | What it holds |
 |---|---|

@@ -1,4 +1,4 @@
-# Resolution: A confirmed subscription stays pending
+# Resolution: A hub's confirmation is lost
 
 Detail: [detail.md](detail.md)
 
@@ -12,7 +12,7 @@ Each README example now saves a state only over the revision it came from, and s
 |---|---|---|
 | The README's save after the hub's answer | Unconditional | Skipped when nothing changed; otherwise over the loaded revision |
 | A test that replays a check arriving after the load, against storage that checks revisions | None | In `packages/websub/test/websub.test.ts` |
-| Tests that an answer which records nothing returns the state it was given | None | One for each of 202, 204, 429, 500 and 503 |
+| Tests that an answer which records nothing returns the state it was given | None | For 202, 204, 429, 500, 503, a timeout, a network failure and a redirect |
 
 The tests hold in place the behaviour the examples rely on. No test runs the README's text, so no test fails on the old example.
 

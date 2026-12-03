@@ -17,4 +17,4 @@ The test holds in place the behaviour the example relies on. No test runs the RE
 ## Left for later
 
 - The corrected README reaches npm with the next `websub` release.
-- The live test's Worker, `tools/live-test/src/worker.ts`, also parses a delivery without its content type.
+- The live test's Worker also parses a delivery without its content type. It is listed in [todos/ready](../../todos/ready/README.md).
