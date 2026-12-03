@@ -7,3 +7,4 @@ Each folder holds two files that link to each other. Copy from [TEMPLATE-detail.
 | Bug | Symptom | Cause | Fixed in |
 |---|---|---|---|
 | [https-namespaces-lose-content](https-namespaces-lose-content/README.md) | Items lose content and authors | Namespace addresses written with `https` | The first `feeds` release preparation |
+| [websub-example-undoes-hub-check](websub-example-undoes-hub-check/README.md) | A confirmed subscription stays pending | The README example saved a stale copy over the hub's check | The README fix of 2026-12-03 |

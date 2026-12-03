@@ -18,11 +18,14 @@ import { prepareSubscribe, recordHubResponse } from "@pubmahub/websub";
 const { state, request } = prepareSubscribe(previous, { topic, hub, callbackBase: "https://app.example.com/websub" }, new Date());
 await save(state);
 const result = await safeFetch(request, net); // from @pubmahub/safe-fetch
-const recorded = recordHubResponse(await load(state.callbackId), state.rev, result);
-await save(recorded.state);
+const latest = await load(state.callbackId);
+const recorded = recordHubResponse(latest, state.rev, result);
+if (recorded.state !== latest) await save(recorded.state, { onlyIfRevisionIs: latest.rev });
 ```
 
-`save` and `load` stand for your own storage. `topic` and `hub` come from `discoverHubs` in `@pubmahub/feeds`. **Save the state before you send**, because a hub may check the callback before it answers. Save each later state only over the revision it came from.
+`save` and `load` stand for your own storage. `topic` and `hub` come from `discoverHubs` in `@pubmahub/feeds`. **Save the state before you send**, because a hub may check the callback before it answers.
+
+**Save each later state only over the revision it came from.** Otherwise your save can undo a check that arrived meanwhile, and deliveries are then refused.
 
 | `next` | Meaning |
 |---|---|
@@ -41,7 +44,7 @@ import { handleVerification } from "@pubmahub/websub";
 
 const state = await load(callbackIdFromPath); // or null
 const outcome = handleVerification(request, state, new Date());
-if (outcome.state !== state) await save(outcome.state);
+if (outcome.state && outcome.state !== state) await save(outcome.state, { onlyIfRevisionIs: state?.rev });
 return outcome.response;
 ```
 
@@ -61,7 +64,10 @@ import { handleDelivery } from "@pubmahub/websub";
 import { parseFeed } from "@pubmahub/feeds";
 
 const { response, result } = await handleDelivery(request, state, new Date(), { maxBytes: 2_000_000 });
-if (result.kind === "delivery") await saveItems(await parseFeed({ bytes: result.bytes, url: state.topic }));
+if (result.kind === "delivery") {
+  const headers = new Headers({ "content-type": result.contentType }); // may name the character set
+  await saveItems(await parseFeed({ bytes: result.bytes, headers, url: state.topic }));
+}
 if (result.kind === "poll-topic") await schedulePoll(state.topic);
 return response;
 ```
@@ -85,10 +91,10 @@ return response;
 import { expirePending, needsRenewal, prepareSubscribe } from "@pubmahub/websub";
 
 let next = expirePending(state, new Date());
-if (next !== state) await save(next);
+if (next !== state) await save(next, { onlyIfRevisionIs: state.rev });
 if (needsRenewal(next, new Date())) {
   const prepared = prepareSubscribe(next, { topic: next.topic, hub: next.hub, callbackBase }, new Date());
-  // save prepared.state, then send prepared.request
+  // save prepared.state over next.rev, send prepared.request, and record the answer as above
 }
 ```
 

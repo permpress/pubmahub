@@ -216,3 +216,19 @@ describe("the hub's checks", () => {
     expect(confirm(denied).event).toBe("refused");
   });
 });
+
+describe("saving after the hub's answer", () => {
+  test("an answer that records nothing returns the state it was given, so a caller can skip the save", () => {
+    const { state } = subscribe();
+    for (const status of [202, 503]) {
+      expect(recordHubResponse(state, state.rev, answer(status)).state).toBe(state);
+    }
+  });
+
+  test("a check that arrives before that answer is recorded moves the revision on", () => {
+    const { state } = subscribe();
+    const loadedBeforeTheCheck = state;
+    const verified = confirm(state).state!;
+    expect(verified.rev).toBeGreaterThan(loadedBeforeTheCheck.rev);
+  });
+});
