@@ -14,6 +14,16 @@
 
 The docs site is built from these files. A pull request that changes one therefore runs the code job, whose tests build the site. Other Markdown changes skip that job.
 
+## A merge that changes the site's sources publishes it
+
+The Docs site workflow runs on `main` when a file the site is built from changes (the `paths` list in `.github/workflows/pages.yml`). You can also start it by hand on `main`. Its `build` job has a read-only token. Its `deploy` job publishes to GitHub Pages and runs no repository code, so no repository code holds the permission to publish.
+
+A failed build leaves the published site as it was.
+
+The site documents `main`, so it can describe a change or a version that npm does not have yet.
+
+Set GitHub Pages to take its content from GitHub Actions. Limit the `github-pages` environment to deployments from `main`: without that limit, a branch could delete the workflow's `main` check and publish. The owner approved publishing the site (2026-12-03).
+
 ## Supply chain (turn these on when the project has dependencies)
 
 - Pin actions: `gh actions-lock` records each tag's commit in `.github/workflows/actions.lock`; a CI job verifies it.

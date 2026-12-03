@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `W3` |
-| Status | `ready` |
+| Status | `ongoing` |
 | Plan | [plan](../../plans/docs-site.md), D7; D-004 in the [decision log](../../guidelines/stop-and-ask.md) |
 | Depends on | W2 |
 | ADRs | 0006 |
 | Branch | `ci/w3-site-deploy` |
 | PR title | `ci(site): publish the docs site on github pages` |
 | Size | S |
-| PR | — |
+| PR | #27 |
 
 ## Goal
 
@@ -32,14 +32,15 @@ The [plan](../../plans/docs-site.md) holds the chosen layouts and look.
 |---|---|
 | `.github/workflows/pages.yml` | (new) build and deploy |
 | `.github/workflows/actions.lock` | Regenerate with `gh actions-lock` |
-| `README.md`, `packages/*/README.md` | Link to the site where it helps a reader |
+| `README.md` | Link to the site |
+| `docs/agents/ci-and-release.md` | How the site is published |
 
 ## Steps
 
-- [ ] Add the workflow with `actions/configure-pages`, `actions/upload-pages-artifact`, and `actions/deploy-pages`, then run `gh actions-lock`.
+- [ ] Add the workflow with `actions/upload-pages-artifact` and `actions/deploy-pages`, then run `gh actions-lock`. `actions/configure-pages` is left out: the site's links are relative, so the build needs nothing it reports.
 - [ ] Build with a read-only token. Give only the deploy job `pages: write` and `id-token: write`, in the `github-pages` environment.
 - [ ] Run it on pushes to `main` with a `paths` filter that matches the goal.
-- [ ] Serialise deploys: one concurrency group with `cancel-in-progress: false`.
+- [ ] Serialize deploys: one concurrency group with `cancel-in-progress: false`.
 - [ ] Turn on GitHub Pages with Actions as its source, and limit the environment to `main`. D-004 records the owner's yes to turning Pages on.
 - [ ] After the first deploy, load every published page.
 
@@ -74,7 +75,7 @@ The published address depends on the organisation's Pages settings.
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [ ] Follows the applicable guidelines
 - [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
 - [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
