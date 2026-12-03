@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `F4b` |
-| Status | `ready` |
+| Status | `ongoing` |
 | Plan | [plan](../../plans/shared-feed-packages.md), D6, D7, and the API block |
 | Depends on | F4a |
 | ADRs | [0003](../../decisions/0003-items-are-identified-within-a-feed.md) |
@@ -76,7 +76,7 @@ An item limit can miss the newest items in a feed ordered oldest first.
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [ ] Follows the applicable guidelines
 - [ ] `/code-review` run per `AGENTS.md`; findings and fixes in commit messages
 - [ ] `/writing-review` run on any prose
