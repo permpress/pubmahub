@@ -43,6 +43,6 @@ async function copyCode(code) {
     return "Copied";
   } catch {
     getSelection().selectAllChildren(code);
-    return "Selected: copy it with your keyboard";
+    return "Not copied: the code is selected";
   }
 }

@@ -7,7 +7,7 @@ import { buildSite } from "../../site/build.mjs";
 import { CHAPTERS } from "../../site/chapters.mjs";
 import { highlight } from "../../site/highlight.mjs";
 import { SITE_URL } from "../../site/llms.mjs";
-import { absoluteLinks, installCommand, INTRO, readSections, renderMarkdown } from "../../site/markdown.mjs";
+import { absoluteLinks, installCommand, INTRO, readSections, renderMarkdown, REPOSITORY_URL } from "../../site/markdown.mjs";
 import { chapterPage } from "../../site/pages.mjs";
 
 test("sections split at ## headings, and the title is left out of the introduction", () => {
@@ -93,6 +93,11 @@ test("a keyword used as a property name is not marked as one", () => {
   assert.equal(highlight("[...new Set()]", "ts"), `[...${mark("keyword", "new")} ${mark("type", "Set")}()]`);
 });
 
+test("default before its colon is a keyword, and type as a variable name is not", () => {
+  assert.equal(highlight("  default:\n    y;", "ts"), `  ${mark("keyword", "default")}:\n    y;`);
+  assert.equal(highlight("const type = a; type Bee = a;", "ts"), `${mark("keyword", "const")} type = a; ${mark("keyword", "type")} ${mark("type", "Bee")} = a;`);
+});
+
 test("digits inside a name are part of the name", () => {
   assert.equal(highlight("sha256 = base64url", "ts"), "sha256 = base64url");
 });
@@ -162,6 +167,21 @@ test("a relative link is made absolute in the text files", () => {
     absoluteLinks("[a](../safe-fetch/README.md) [b](https://example.com/x)", "packages/feeds/README.md"),
     "[a](https://github.com/permpress/pubmahub/blob/main/packages/safe-fetch/README.md) [b](https://example.com/x)",
   );
+});
+
+for (const [what, markdown, expected] of [
+  ["a link with a title", '[a](../x.md "T")', `[a](${REPOSITORY_URL}/blob/main/packages/x.md "T")`],
+  ["an address in angle brackets", "[a](<../x y.md>)", `[a](${REPOSITORY_URL}/blob/main/packages/x%20y.md)`],
+  ["an escaped address with spaces around it", "[a]( ../a\\_b.md )", `[a](${REPOSITORY_URL}/blob/main/packages/a_b.md)`],
+  ["a link shown in code beside a real one", "`[b](../x.md)` [b](../x.md)\n\n```md\n[b](../x.md)\n```", `\`[b](../x.md)\` [b](${REPOSITORY_URL}/blob/main/packages/x.md)\n\n\`\`\`md\n[b](../x.md)\n\`\`\``],
+]) {
+  test(`${what} is made absolute, and only the link`, () => {
+    assert.equal(absoluteLinks(markdown, "packages/feeds/README.md"), expected);
+  });
+}
+
+test("a relative link the rewrite cannot find is refused by file", () => {
+  assert.throws(() => absoluteLinks("[a\n](../x.md\n'T')", "x.md"), /x\.md has a relative link the text files cannot carry/);
 });
 
 test("every page loads the copy script, and every chapter names its Markdown", async () => {

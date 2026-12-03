@@ -73,6 +73,8 @@ code { font-family: var(--code-font); font-size: 0.9em; }
 .copyable { margin: 16px 0 22px; }
 .copyable .panel { margin-block: 0; }
 .copy { display: block; min-height: 32px; margin: 0 6px 0 auto; padding: 4px 14px; background: var(--panel); border: 2px solid var(--ink); border-bottom: 0; color: var(--ink); font: 12px var(--code-font); cursor: pointer; }
+/* Level with its panel again: the panel starts below the copy button. */
+.answer:has(.copyable) .meaning { margin-top: 48px; }
 .copy:hover { background: var(--ink); color: var(--page); }
 
 .scroll { overflow-x: auto; }

@@ -12,7 +12,9 @@ function tokenPattern(parts, flags) {
 const WORD_START = /(?<![\w$])(?<!(?<!\.)\.)/.source;
 // Not inside a longer name, and not a property key such as `new:`.
 const WORD_END = /(?![\w$]|\??:)/.source;
-const word = (kind, words) => new RegExp(`(?<${kind}>${WORD_START}(?:${words})${WORD_END})`);
+// `default` takes a colon in a `switch`, so at the start of a line it needs no `WORD_END`.
+const SWITCH_DEFAULT = /(?<=^[ \t]*)default(?=:)/.source;
+const word = (kind, words) => new RegExp(`(?<${kind}>${SWITCH_DEFAULT}|${WORD_START}(?:${words})${WORD_END})`);
 
 const TYPESCRIPT = tokenPattern(
   [
@@ -20,14 +22,14 @@ const TYPESCRIPT = tokenPattern(
     /(?<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)/,
     word(
       "keyword",
-      "as|async|await|break|case|catch|class|const|continue|default|else|export|extends|finally|for|from|function|if|import|in|instanceof|interface|let|new|of|return|switch|throw|try|type|typeof|while|yield",
+      "as|async|await|break|case|catch|class|const|continue|default|else|export|extends|finally|for|from|function|if|import|in|instanceof|interface|let|new|of|return|switch|throw|try|type(?=\\s+[A-Za-z_$])|typeof|while|yield",
     ),
     // The words that stand for themselves, and numbers such as 2_000_000.
     new RegExp(`(?<constant>${WORD_START}(?:true|false|null|undefined)${WORD_END}|(?<![\\w$.])\\d[\\d_]*(?:\\.\\d+)?(?![\\w$]))`),
     /(?<type>(?<![\w$])[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*)/,
     /(?<call>(?<![\w$])[A-Za-z_$][\w$]*(?=\())/,
   ],
-  "g",
+  "gm",
 );
 
 const SHELL = tokenPattern(

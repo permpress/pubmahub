@@ -74,21 +74,32 @@ export function renderMarkdown(markdown, file) {
   return marked.parser(tokens).replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
 }
 
+// Code, which is left as written, or the destination of an inline link, with its title if it has one.
+const CODE_OR_DESTINATION = /(?<code>```[\s\S]*?```|`[^`\n]*`)|\]\(\s*(?<address><[^<>\n]*>|[^()\s]+)(?<title>\s+"[^"\n]*")?\s*\)/g;
+const ESCAPE = /\\([!-/:-@[-`{-~])/g;
+
 /**
  * Returns Markdown taken from `file` with each link's address made absolute, for readers outside the
- * repository. Refuses what `renderMarkdown` refuses.
+ * repository. Refuses what `renderMarkdown` refuses, and a relative link it cannot rewrite.
  */
 export function absoluteLinks(markdown, file) {
   const fileUrl = `${REPOSITORY_URL}/blob/main/${file}`;
-  const changes = new Map();
-  new Marked().walkTokens(lexer(markdown), (token) => {
-    const written = token.href;
-    checkAndResolveToken(token, file, fileUrl);
-    if (token.type === "link" && token.href !== written) {
-      changes.set(`](${written})`, `](${token.href})`);
+  new Marked().walkTokens(lexer(markdown), (token) => checkAndResolveToken(token, file, fileUrl));
+  // marked cannot write Markdown back, so the addresses are replaced in the source text.
+  const rewritten = markdown.replace(CODE_OR_DESTINATION, (found, ...rest) => {
+    const { code, address, title = "" } = rest.at(-1);
+    if (code) {
+      return found;
+    }
+    const target = new URL(address.replace(/^<|>$/g, "").replace(ESCAPE, "$1"), fileUrl);
+    return `](${target.href}${title})`;
+  });
+  new Marked().walkTokens(lexer(rewritten), (token) => {
+    if (token.type === "link" && !URL.canParse(token.href)) {
+      throw new Error(`${file} has a relative link the text files cannot carry: ${token.href}. Write it as [text](address)`);
     }
   });
-  return [...changes].reduce((text, [relative, absolute]) => text.replaceAll(relative, absolute), markdown);
+  return rewritten;
 }
 
 /** Throws for a token the site must not publish, and makes a link's address absolute. */

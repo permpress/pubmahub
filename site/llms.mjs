@@ -36,7 +36,7 @@ ${chapterLines.join("\n")}
 
 ${packageLines.join("\n")}
 
-## Optional
+## More
 
 - [Everything in one file](${SITE_URL}llms-full.txt): the three packages' READMEs and the security policy
 - [Source repository](${REPOSITORY_URL})

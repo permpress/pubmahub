@@ -17,7 +17,7 @@ As of 2026-12-03, `site/highlight.mjs` marks comments, strings, and a few keywor
 
 ## 3. What others do
 
-The [llms.txt proposal](https://llmstxt.org/) is a Markdown file that names a project, summarizes it, and links to Markdown versions of its pages. We surveyed no other sites.
+As of December 2026, the [llms.txt proposal](https://llmstxt.org/) (version 2.1) is a Markdown file that names a project, summarizes it, and links to Markdown versions of its pages. We surveyed no other sites.
 
 ## 4. Decisions
 
