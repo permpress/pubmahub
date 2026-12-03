@@ -22,7 +22,9 @@ await save(recorded.state);
 | `retry` | Send again later; with `redirect`, send the same request to that address |
 | `failed` | The pending change is dropped; anything active stays |
 
-Limit how many redirects you follow. A redirect from an HTTPS hub to plain HTTP is reported as `failed`. A repeated subscribe request keeps the pending secret, because the hub's check does not say which request it answers. A secret that is replaced, or dropped with a request the hub may have received, stays in `state.abandoned` for a time.
+Limit how many redirects you follow. A redirect from an HTTPS hub to plain HTTP is reported as `failed`.
+
+The hub's check does not say which request it answers. So a repeated subscribe request keeps the pending secret. A secret that you replace, or drop with a request the hub may have received, stays in `state.abandoned` for a time.
 
 ## Answer the hub's checks
 
@@ -51,6 +53,6 @@ Serve the callback at `callbackBase` plus one path segment, and look the subscri
 - A secret is sent only to an HTTPS hub. Store it as you would any credential.
 - The challenge is echoed as `application/octet-stream` with `nosniff`, so that a browser does not run it.
 
-A renewal keeps the callback, although the specification advises a new one, so that one record covers the renewal. A new hub or topic gets a new record; unsubscribe the old one and keep it until that is confirmed.
+A renewal keeps the callback so that one record covers it, although the specification advises a new one. A new hub or topic gets a new record; unsubscribe the old one and keep it until that is confirmed.
 
 No lease is believed for more than a year. A check that nothing asked for can shorten a lease but not extend it.
