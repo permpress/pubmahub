@@ -68,5 +68,5 @@ Published. Now, in the package's settings on npmjs.com:
   1. Add a trusted publisher: repository permpress/pubmahub, workflow release.yml,
      environment npm, allowed to run npm publish. Its first publish is expected within two days.
   2. Require two-factor authentication and disallow tokens.
-On GitHub, keep the npm environment limited to deployments from main.
+Then check on GitHub that the npm environment allows deployments from main only.
 NEXT

@@ -6,7 +6,7 @@
 
 ## Context
 
-The first records had the owner approve every release on npm. The owner then said: "We'll make the releases automatic, not needing approvals from me".
+Under [0004](0004-packages-are-public-on-npm.md), the owner approved every release on npm. The owner then said: "We'll make the releases automatic, not needing approvals from me".
 
 ## Decision
 
@@ -14,7 +14,7 @@ When `main` holds a package version that npm lacks, CI publishes it through npm'
 
 ## Consequences
 
-Anyone who can merge into `main`, coding agents included, can publish. A bad release cannot be replaced under the same version number. The guards left are the required PR and CI gate, the two review rounds, a publishing job that runs no repository code, and provenance.
+Anyone who can merge into `main`, coding agents included, can publish. A bad release cannot be replaced under the same version number. Each release still passes a required PR, the CI gate, and two review rounds, and the publishing job runs no repository code. Provenance records which commit built it.
 
 The owner must allow `npm publish` on each package's trusted publisher, and still publishes a package's first version.
 

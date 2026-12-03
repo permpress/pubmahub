@@ -22,7 +22,7 @@ function compare(a, b) {
 }
 
 function refusal({ version }, versions, changed) {
-  if (!STABLE.test(version)) return `${version} is a prerelease or not a plain version; only x.y.z is published`;
+  if (!STABLE.test(version)) return `${version} is not a plain x.y.z version, which is all this workflow publishes`;
   const above = versions.find((other) => STABLE.test(other) && compare(other, version) > 0);
   if (above) return `${version} is below ${above}, which npm already has`;
   if (changed) return `the package changed after ${version} was set; raise the version again`;
@@ -51,6 +51,9 @@ export function pending(manifests, published, changedSinceRaise) {
   return { release, byHand, refused };
 }
 
+/** Files outside a package that decide what its build produces. */
+const BUILD_INPUTS = ["tsconfig.base.json", "scripts/build-package.mjs", "pnpm-lock.yaml"];
+
 /**
  * True unless the package is as it was in the commit that set this version. Without this,
  * a retry or an unrelated edit would publish code the version was never meant for.
@@ -59,7 +62,7 @@ export function changedSince(repository, directory, version) {
   const git = (...args) => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
   const line = `"version": *"${version.replace(/[.+]/g, "\\$&")}"`;
   const raised = git("log", "-1", "--format=%H", "-E", `-G${line}`, "--", `${directory}/package.json`);
-  return raised === "" || git("diff", "--name-only", raised, "HEAD", "--", directory) !== "";
+  return raised === "" || git("diff", "--name-only", raised, "HEAD", "--", directory, ...BUILD_INPUTS) !== "";
 }
 
 async function versionsOf(name) {
@@ -80,7 +83,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const published = Object.fromEntries(await Promise.all(manifests.map(async ({ name }) => [name, await versionsOf(name)])));
   const changed = ({ name, version }) => changedSince(root, directories.get(name), version);
   const { release, byHand, refused } = pending(manifests, published, changed);
-  for (const name of byHand) console.log(`::warning::${name} is not on npm; its first release is run by hand`);
+  for (const name of byHand) console.log(`::warning::${name} is not on npm; publish its first version with scripts/first-release.sh`);
   for (const reason of refused) console.log(`::error::${reason}`);
   if (refused.length > 0) process.exit(1);
   console.log(`to publish: ${release.join(" ") || "nothing"}`);

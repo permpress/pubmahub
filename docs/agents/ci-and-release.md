@@ -20,22 +20,28 @@
 
 ## Releases
 
-Merging a raised package version into `main` publishes it to npm without further approval (owner's decision, 2026-12-03). Raise a version only in a PR that means to release it: npm never accepts a version twice. Nothing deploys.
+Merging a raised package version into `main` publishes it to npm without further approval (owner's decision, 2026-12-03). So raise a version only in a PR that means to release it: npm never accepts a version twice.
 
 ### CI publishes every later version
 
-The Release workflow runs when a package's `package.json` changes on `main`, and can be started by hand. It publishes only a plain `x.y.z` version above those on npm, from a package unchanged since the commit that set the version. Otherwise it fails; raise the version again.
+The Release workflow runs when a package's `package.json` changes on `main`, and you can start it by hand. It publishes a version only if all three of these hold:
 
-To retry a failed run, rerun it, so that it builds the same commit. A version that is staged on npm and not yet approved does not show as published: approve or reject it before the workflow runs again.
+- the version is a plain `x.y.z`;
+- it is above every version on npm;
+- the package and its build inputs match the commit that set it.
+
+If one fails, the workflow fails, and a new version raise fixes it.
+
+To retry a failed run, choose **Re-run all jobs**, which builds the same commit and skips published versions. The workflow cannot see a staged version, so approve or reject any staged version before it runs again.
 
 | Job | What it does |
 |---|---|
-| `detect` | Lists versions that npm lacks and refuses unsafe ones; the other jobs run only if something may publish |
+| `detect` | Lists the versions npm lacks and applies the three conditions; later jobs run only if a version passes |
 | `verify` | Runs `make ci` |
 | `pack` | Builds from a fresh checkout, checks the packed files, and installs each tarball into an empty project |
 | `publish` | Publishes the checked tarball through npm's trusted publishing, with provenance; runs no repository code |
 
-The GitHub environment `npm` must allow deployments from `main` only. The check in the workflow file alone could be edited away on a branch.
+Limit the GitHub environment `npm` to deployments from `main`. Without that limit, a branch could edit the workflow's own check away and publish.
 
 Each package needs a trusted publisher in its npm settings: repository `permpress/pubmahub`, workflow `release.yml`, environment `npm`, **allowed to run `npm publish`**. Require two-factor authentication and disallow tokens. npm expects a new trusted publisher's first publish within two days. Source: npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers) documentation, read 2026-12-03.
 

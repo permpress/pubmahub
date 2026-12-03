@@ -29,7 +29,7 @@ for (const versions of [null, [], ["0.0.0-stage"]]) {
 }
 
 for (const [why, versions, version, changed, expected] of [
-  ["a prerelease", ["1.1.0"], "1.2.0-rc.1", same, /prerelease/],
+  ["a prerelease", ["1.1.0"], "1.2.0-rc.1", same, /not a plain x\.y\.z/],
   ["a version below one npm has", ["1.10.0"], "1.9.0", same, /below 1\.10\.0/],
   ["a package changed after its version", ["1.1.0"], "1.2.0", () => true, /raise the version again/],
 ]) {
@@ -56,6 +56,9 @@ test("sees whether a package changed after the commit that set its version", () 
     commit("elsewhere", "x");
     assert.equal(changedSince(repository, "pkg", "1.1.0"), false);
     assert.equal(changedSince(repository, "pkg", "9.9.9"), true);
+    commit("tsconfig.base.json", "{}");
+    assert.equal(changedSince(repository, "pkg", "1.1.0"), true);
+    git("reset", "-q", "--hard", "HEAD~1");
     commit("pkg/code.js", "x");
     assert.equal(changedSince(repository, "pkg", "1.1.0"), true);
   } finally {

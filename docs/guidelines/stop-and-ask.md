@@ -15,7 +15,7 @@ Rules for the moments when an agent must wait for the owner. They protect money,
 ## Releases of existing packages have a standing allowance
 
 ### D-001: May CI publish releases without asking?
-- Asked: not asked; the owner decided, 2026-12-03. Affects: the Release workflow.
+- Asked: unprompted; the owner decided on 2026-12-03. Affects: the Release workflow.
 - Why it matters: a published version is public and permanent.
 - The owner's words: "We'll make the releases automatic, not needing approvals from me" (2026-12-03).
 - Our reading (the owner may correct it): merging a raised version of a package already on npm publishes it. Everything else in this file still needs a yes.

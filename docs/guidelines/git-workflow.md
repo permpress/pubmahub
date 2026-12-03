@@ -70,4 +70,4 @@ scripts/worktree-clean.sh feat/b2a-login-form   # refuses unless the PR is MERGE
 
 ## A raised version on main is a release
 
-How releases work, and what the workflow refuses: [ci-and-release.md](../agents/ci-and-release.md).
+[ci-and-release.md](../agents/ci-and-release.md) explains how releases work and what the workflow refuses.
