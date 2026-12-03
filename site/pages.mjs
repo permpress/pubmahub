@@ -88,14 +88,14 @@ ${renderMarkdown([...policy.values()].join("\n\n"), "SECURITY.md")}
 }
 
 export function homePage() {
-  const steps = STEPS.map((step, index) => {
-    return `<li><a href="#${step.id}" data-step="${step.id}" data-answer="${answerId(step, step.answers[0])}"><span class="count">0${index + 1}</span><strong>${step.label}</strong><code>${step.functionName}</code></a></li>`;
+  const stepTabs = STEPS.map((step, index) => {
+    return `<li><a href="#${step.id}" data-step="${step.id}" data-answer="${answerId(step, step.answers[0])}"><span class="step-number">0${index + 1}</span><strong>${step.label}</strong><code>${step.functionName}</code></a></li>`;
   });
   const body = `<main id="content" class="home">
 <h1>Follow a feed <span>from the web to your database</span></h1>
 <p class="lede">Choose the step you are on, then what happened. The code and the next move follow.</p>
 <nav aria-label="Steps"><ol class="steps">
-${steps.join("\n")}
+${stepTabs.join("\n")}
 </ol></nav>
 ${STEPS.map(stepPanel).join("\n")}
 <p id="announcement" class="visually-hidden" role="status"></p>
@@ -109,22 +109,23 @@ function answerId(step, answer) {
 }
 
 function stepPanel(step) {
+  const question = `${step.label}: what happened?`;
   const choices = step.answers.map((answer) => `<a href="#${answerId(step, answer)}" data-answer="${answerId(step, answer)}">${answer.name}</a>`);
-  const answers = step.answers.map((answer) => `<article class="answer" id="${answerId(step, answer)}">
+  const answerArticles = step.answers.map((answer) => `<article class="answer" id="${answerId(step, answer)}">
 <div class="code">
-${codeBlock(`${step.call}\n${answer.code}`, "ts")}</div>
+${codeBlock(`${step.sharedCode}\n${answer.code}`, "ts")}</div>
 <div class="meaning">
 <h3>${answer.title}</h3>
-<p>${answer.means}</p>
-<p><strong>Do next:</strong> ${answer.next}</p>
-<p><a href="guide/${step.chapter}.html">Read the chapter</a></p>
+<p>${answer.meaning}</p>
+<p><strong>Do next:</strong> ${answer.nextMove}</p>
+<p><a href="guide/${step.chapterSlug}.html">Read the chapter</a></p>
 </div>
 </article>`);
   return `<section class="step" id="${step.id}">
-<h2>${step.label}: what happened?</h2>
-<nav class="choices" aria-label="${step.label}: what happened?">
+<h2>${question}</h2>
+<nav class="choices" aria-label="${question}">
 ${choices.join("\n")}
 </nav>
-${answers.join("\n")}
+${answerArticles.join("\n")}
 </section>`;
 }

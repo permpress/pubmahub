@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { headingId } from "../../site/markdown.mjs";
 import { homePage } from "../../site/pages.mjs";
 import { STEPS } from "../../site/pipeline.mjs";
 
@@ -70,9 +71,9 @@ function modules() {
   const files = new Map();
   for (const step of STEPS) {
     const { declarations, answerType } = CONTEXT[step.id];
-    step.answers.forEach((answer, index) => {
-      files.set(`${step.id}-${index}.ts`, `${declarations}\nexport async function shown() {\n${step.call}\n${answer.code}\n}\n`);
-    });
+    for (const answer of step.answers) {
+      files.set(`${step.id}-${headingId(answer.name)}.ts`, `${declarations}\nexport async function shown() {\n${step.sharedCode}\n${answer.code}\n}\n`);
+    }
     if (answerType) {
       const names = step.answers.map((answer) => `${JSON.stringify(answer.name)}: true`).join(", ");
       files.set(`${step.id}-answers.ts`, `${declarations}\nexport const covered: Record<${answerType}, true> = { ${names} };\n`);
