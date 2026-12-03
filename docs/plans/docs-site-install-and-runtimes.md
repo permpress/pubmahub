@@ -24,7 +24,7 @@ On 2026-12-03 we ran the built packages outside their supported runtimes:
 | Bun, `bun --bun x vitest run --project node` | 12 files, 512 tests | Passed |
 | Chrome, a bundle from `bun build --target=browser` | The checks of the first row | Passed |
 
-Deno, other browsers, and Bun on Linux or Windows were not tried.
+Node releases after 24, Deno, other browsers, and Bun on Linux or Windows were not tried.
 
 ## 3. What others do
 

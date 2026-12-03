@@ -7,7 +7,7 @@ import { buildSite } from "../../site/build.mjs";
 import { CHAPTERS } from "../../site/chapters.mjs";
 import { highlight } from "../../site/highlight.mjs";
 import { managerCommands } from "../../site/install.mjs";
-import { noteAsMarkdown, SITE_URL } from "../../site/llms.mjs";
+import { indexText, noteAsMarkdown, SITE_URL } from "../../site/llms.mjs";
 import { absoluteLinks, installCommand, INTRO, readSections, renderMarkdown, REPOSITORY_URL } from "../../site/markdown.mjs";
 import { chapterPage, packagesPage } from "../../site/pages.mjs";
 
@@ -296,6 +296,12 @@ test("a package README that does not say where it runs fails the build by name",
 
 test("llms.txt gives the pnpm and Bun commands", async () => {
   assert.match(await read("llms.txt"), /`npm install @pubmahub\/safe-fetch`, `pnpm add @pubmahub\/safe-fetch`, or `bun add @pubmahub\/safe-fetch`/);
+});
+
+test("llms.txt gives an install line with an option as written", () => {
+  const sections = new Map([[INTRO, "```sh\nnpm install --save-dev a\n```\n"]]);
+  const text = indexText(new Map([["a", { name: "a", version: "1", file: "a/README.md", sections }]]));
+  assert.match(text, /Install with `npm install --save-dev a`\.$/m);
 });
 
 test("every link between the pages leads to a file, and to an id when it names one", async () => {

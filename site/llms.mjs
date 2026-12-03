@@ -16,11 +16,11 @@ export function textFiles(packages, policy) {
   return new Map([["llms.txt", indexText(packages)], ["llms-full.txt", fullText(packages, policy)], ...chapters]);
 }
 
-function indexText(packages) {
+export function indexText(packages) {
   const chapterLines = CHAPTERS.map((chapter) => `- [${chapter.name}](${SITE_URL}guide/${chapter.slug}.md): ${chapter.lede}`);
   const packageLines = [...packages.values()].map(({ name, version, file, sections }) => {
-    const [npm, pnpm, bun] = managerCommands(installCommand(sections.get(INTRO), file)).map(([, command]) => `\`${command}\``);
-    return `- [${name}](https://www.npmjs.com/package/${name}): version ${version}. Install with ${npm}, ${pnpm}, or ${bun}.`;
+    const install = installChoices(installCommand(sections.get(INTRO), file));
+    return `- [${name}](https://www.npmjs.com/package/${name}): version ${version}. Install with ${install}.`;
   });
   return `# pubmahub
 
@@ -41,6 +41,16 @@ ${packageLines.join("\n")}
 - [Everything in one file](${SITE_URL}llms-full.txt): the three packages' READMEs and the security policy
 - [Source repository](${REPOSITORY_URL})
 `;
+}
+
+/** The command in code marks, or the three managers' commands when `source` is a plain npm install. */
+function installChoices(source) {
+  const commands = managerCommands(source);
+  if (!commands) {
+    return `\`${source}\``;
+  }
+  const [npmCommand, pnpmCommand, bunCommand] = commands.map(([, command]) => `\`${command}\``);
+  return `${npmCommand}, ${pnpmCommand}, or ${bunCommand}`;
 }
 
 function chapterText(chapter, packages) {

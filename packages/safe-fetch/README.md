@@ -29,7 +29,7 @@ An HTTP error status is a successful call: check `result.status`. Network failur
 | Bun | Tried: 1.4.4 on macOS. `nodeTransport()` connected only to checked addresses, ignored `HTTP_PROXY`, and checked certificates |
 | Browsers | No transport: a page cannot check the address it connects to |
 
-"Supported" runtimes are tested on every change. "Tried" means checked once by hand, in December 2026. Deno, other browsers, and Bun on Linux or Windows have not been tried.
+"Supported" runtimes are tested on every change. "Tried" means checked once by hand, in December 2026. Node releases after 24, Deno, other browsers, and Bun on Linux or Windows have not been tried.
 
 With pnpm or Bun, use `pnpm add` or `bun add` in place of `npm install`.
 
