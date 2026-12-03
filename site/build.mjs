@@ -29,7 +29,6 @@ export async function buildSite(outDir) {
     ["security.html", securityPage(policy)],
     ...CHAPTERS.map((chapter) => [`guide/${chapter.slug}.html`, chapterPage(chapter, packages)]),
   ]);
-  // After the pages, whose building names a missing heading.
   const files = new Map([...pages, ...textFiles(packages, policy)]);
 
   // Everything is read and rendered before the old site is removed, so a bad source leaves it alone.

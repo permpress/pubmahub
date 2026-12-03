@@ -1,11 +1,10 @@
 // The documentation as plain text for language models, after the proposal at https://llmstxt.org/.
-import { CHAPTERS } from "./chapters.mjs";
+import { CHAPTERS, chapterSections } from "./chapters.mjs";
 import { absoluteLinks, installCommand, INTRO, REPOSITORY_URL } from "./markdown.mjs";
+import { SUMMARY } from "./summary.mjs";
 
 /** Where the site is published. The text files are read away from it, so their links are absolute. */
 export const SITE_URL = "https://permpress.github.io/pubmahub/";
-
-const SUMMARY = "TypeScript packages for RSS, Atom, JSON Feed, podcasts, and WebSub push, on Node and Cloudflare Workers.";
 
 /**
  * Returns a map from each text file's path in the site to its content. `packages` is as for
@@ -13,10 +12,10 @@ const SUMMARY = "TypeScript packages for RSS, Atom, JSON Feed, podcasts, and Web
  */
 export function textFiles(packages, policy) {
   const chapters = CHAPTERS.map((chapter) => [`guide/${chapter.slug}.md`, chapterText(chapter, packages)]);
-  return new Map([["llms.txt", index(packages)], ["llms-full.txt", fullText(packages, policy)], ...chapters]);
+  return new Map([["llms.txt", indexText(packages)], ["llms-full.txt", fullText(packages, policy)], ...chapters]);
 }
 
-function index(packages) {
+function indexText(packages) {
   const chapterLines = CHAPTERS.map((chapter) => `- [${chapter.name}](${SITE_URL}guide/${chapter.slug}.md): ${chapter.lede}`);
   const packageLines = [...packages.values()].map(({ name, version, file, sections }) => {
     const install = installCommand(sections.get(INTRO), file);
@@ -44,8 +43,8 @@ ${packageLines.join("\n")}
 }
 
 function chapterText(chapter, packages) {
-  const { name: packageName, file, sections } = packages.get(chapter.packageFolder);
-  const reference = chapter.headings.map((heading) => sections.get(heading).trim()).join("\n\n");
+  const { name: packageName, file } = packages.get(chapter.packageFolder);
+  const reference = chapterSections(chapter, packages).map((section) => section.trim()).join("\n\n");
   const notes = chapter.notes.map((note) => `- ${noteAsMarkdown(note)}`).join("\n");
   return `# ${chapter.name}
 
@@ -61,11 +60,11 @@ ${absoluteLinks(reference, file)}
 
 const NOTE_MARKS = new Map([["strong", "**"], ["em", "*"], ["code", "`"]]);
 
-/** A side note is written in HTML, using only the tags in `NOTE_MARKS`. */
+/** Rewrites a side note's HTML, which may use only the tags in `NOTE_MARKS`. */
 function noteAsMarkdown(note) {
   return note.replace(/<\/?(\w+)>/g, (tag, name) => {
     if (!NOTE_MARKS.has(name)) {
-      throw new Error(`a side note uses ${tag}, which has no Markdown form here`);
+      throw new Error(`the side note "${note}" uses ${tag}, which has no Markdown form here`);
     }
     return NOTE_MARKS.get(name);
   });

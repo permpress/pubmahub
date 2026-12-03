@@ -140,9 +140,10 @@ const read = (path) => readFile(join(outDir, path), "utf8");
 test("llms.txt has a title and a summary, and links every chapter's text to a file", async () => {
   const index = await read("llms.txt");
   assert.match(index, /^# pubmahub\n\n> \S/);
-  const own = [...index.matchAll(/\]\(([^)]+)\)/g)].map(([, url]) => url).filter((url) => url.startsWith(SITE_URL));
-  assert.equal(own.length, CHAPTERS.length + 1);
-  for (const url of own) {
+  const siteUrls = [...index.matchAll(/\]\(([^)]+)\)/g)].map(([, url]) => url).filter((url) => url.startsWith(SITE_URL));
+  // One per chapter, and llms-full.txt.
+  assert.equal(siteUrls.length, CHAPTERS.length + 1);
+  for (const url of siteUrls) {
     assert.ok(written.includes(url.slice(SITE_URL.length)), url);
   }
 });

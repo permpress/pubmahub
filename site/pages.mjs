@@ -1,7 +1,8 @@
-import { CHAPTERS } from "./chapters.mjs";
+import { CHAPTERS, chapterSections } from "./chapters.mjs";
 import { codeBlock, headingId, installCommand, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
 import { page, singleColumn } from "./layout.mjs";
 import { STEPS } from "./pipeline.mjs";
+import { SUMMARY } from "./summary.mjs";
 
 /**
  * `packages` maps a package's folder name to `{ name, version, file, sections }`, where `file` is the
@@ -9,13 +10,8 @@ import { STEPS } from "./pipeline.mjs";
  */
 export function chapterPage(chapter, packages) {
   const index = CHAPTERS.indexOf(chapter);
-  const { name: packageName, file, sections } = packages.get(chapter.packageFolder);
-  const reference = chapter.headings.map((heading) => {
-    if (!sections.has(heading)) {
-      throw new Error(`${file} has no "## ${heading}" heading, which the "${chapter.name}" chapter needs`);
-    }
-    return sections.get(heading);
-  });
+  const { name: packageName, file } = packages.get(chapter.packageFolder);
+  const reference = chapterSections(chapter, packages);
   // The notes come before the reference text, so that a narrow screen shows the warnings first.
   const body = `<div class="guide">
 ${chapterList(chapter)}
@@ -94,7 +90,7 @@ export function homePage() {
   });
   const body = `<main id="content" class="home">
 <h1>Follow a feed <span>from the web to your database</span></h1>
-<p class="lede">TypeScript packages for RSS, Atom, JSON Feed, podcasts, and WebSub push, on Node and Cloudflare Workers. Choose the step you are on, then what happened.</p>
+<p class="lede">${SUMMARY} Choose the step you are on, then what happened.</p>
 <p>The code leaves out imports. <code>net</code> is what you pass to <code>safeFetch</code>. Other names that the packages do not export stand for your own code.</p>
 <nav aria-label="Steps"><ol class="steps">
 ${stepTabs.join("\n")}

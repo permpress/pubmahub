@@ -1,5 +1,5 @@
-// Adds a copy button above every code block. Without this script the blocks are as they were.
-const LABEL = "Copy";
+// Adds a copy button above every code block. Without this script, blocks have no button.
+const COPY_LABEL = "Copy";
 /** How long a button shows what happened before it reads "Copy" again. */
 const RESULT_SHOWN_MS = 2500;
 
@@ -19,7 +19,7 @@ function addCopyButton(panel) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "copy";
-  button.textContent = LABEL;
+  button.textContent = COPY_LABEL;
   panel.before(frame);
   frame.append(button, panel);
 
@@ -30,7 +30,7 @@ function addCopyButton(panel) {
     copyStatus.textContent = result;
     clearTimeout(resetTimer);
     resetTimer = setTimeout(() => {
-      button.textContent = LABEL;
+      button.textContent = COPY_LABEL;
       copyStatus.textContent = "";
     }, RESULT_SHOWN_MS);
   });

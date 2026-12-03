@@ -8,30 +8,42 @@ function tokenPattern(parts, flags) {
   return new RegExp(parts.map((part) => part.source).join("|"), flags);
 }
 
-// Not inside a longer name, and not a property read such as `a.new`. `...new Set()` still counts.
+// Rejects `anew` and the property read `a.new`, and accepts the spread `...new Set()`.
 const WORD_START = /(?<![\w$])(?<!(?<!\.)\.)/.source;
-// Not inside a longer name, and not a property key such as `new:`.
+// Rejects `newer` and the property keys `new:` and `new?:`.
 const WORD_END = /(?![\w$]|\??:)/.source;
 // `default` takes a colon in a `switch`, so at the start of a line it needs no `WORD_END`.
 const SWITCH_DEFAULT = /(?<=^[ \t]*)default(?=:)/.source;
-const word = (kind, words) => new RegExp(`(?<${kind}>${SWITCH_DEFAULT}|${WORD_START}(?:${words})${WORD_END})`);
+const wholeWord = (words) => `${WORD_START}(?:${words})${WORD_END}`;
+
+const KEYWORDS = [
+  "as", "async", "await", "break", "case", "catch", "class", "const", "continue", "default", "else", "export",
+  "extends", "finally", "for", "from", "function", "if", "import", "in", "instanceof", "interface", "let", "new",
+  "of", "return", "switch", "throw", "try", "typeof", "while", "yield",
+  // Only before a name, as in `type Options`, because `type` is also a common variable name.
+  "type(?=\\s+[A-Za-z_$])",
+].join("|");
+
+// The words that stand for themselves.
+const LITERAL_WORD = wholeWord("true|false|null|undefined");
+// A number such as 5 or 2_000_000.5, and not the digits in a name or after a dot.
+const NUMBER = /(?<![\w$.])\d[\d_]*(?:\.\d+)?(?![\w$])/.source;
 
 const TYPESCRIPT = tokenPattern(
   [
     /(?<comment>\/\/[^\n]*|\/\*[\s\S]*?\*\/)/,
     /(?<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)/,
-    word(
-      "keyword",
-      "as|async|await|break|case|catch|class|const|continue|default|else|export|extends|finally|for|from|function|if|import|in|instanceof|interface|let|new|of|return|switch|throw|try|type(?=\\s+[A-Za-z_$])|typeof|while|yield",
-    ),
-    // The words that stand for themselves, and numbers such as 2_000_000.
-    new RegExp(`(?<constant>${WORD_START}(?:true|false|null|undefined)${WORD_END}|(?<![\\w$.])\\d[\\d_]*(?:\\.\\d+)?(?![\\w$]))`),
+    new RegExp(`(?<keyword>${SWITCH_DEFAULT}|${wholeWord(KEYWORDS)})`),
+    new RegExp(`(?<constant>${LITERAL_WORD}|${NUMBER})`),
+    // A capital and at least one small letter, so that `URL` and `A` stay plain.
     /(?<type>(?<![\w$])[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*)/,
     /(?<call>(?<![\w$])[A-Za-z_$][\w$]*(?=\())/,
   ],
   "gm",
 );
 
+// Shell has no kinds of its own: a package name looks like a string, an option like a constant, and
+// the command that starts a line like a call.
 const SHELL = tokenPattern(
   [
     /(?<comment>(?<=^|\s)#[^\n]*)/,
