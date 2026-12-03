@@ -91,7 +91,7 @@ async function unpublishedDependencies({ source }, packages) {
 function consume({ manifest, tarball }, extraTarballs, work) {
   const project = mkdtempSync(join(work, "consumer-"));
   writeFileSync(join(project, "package.json"), JSON.stringify({ name: "consumer", private: true, type: "module" }));
-  run("npm", ["install", "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund", tarball, ...extraTarballs], project);
+  run("npm", ["install", "--prefer-online", "--ignore-scripts", "--no-audit", "--no-fund", tarball, ...extraTarballs], project);
   const names = Object.keys(manifest.exports).map((key) => manifest.name + key.slice(1));
   const imports = names.map((name, i) => `import * as m${i} from "${name}";`).join("\n");
   writeFileSync(join(project, "use.ts"), `${imports}\nconsole.log(${names.map((_, i) => `Object.keys(m${i}).length`).join(", ")});\n`);

@@ -6,6 +6,8 @@ Parses RSS 0.9x, 1.0, and 2.0, Atom, and JSON Feed, podcasts included, on Node 2
 npm install @pubmahub/feeds @pubmahub/safe-fetch
 ```
 
+Install `@pubmahub/safe-fetch` too: it supplies the `net` that `discoverFeeds` and `pollFeed` take.
+
 ```ts
 import { parseFeed } from "@pubmahub/feeds";
 

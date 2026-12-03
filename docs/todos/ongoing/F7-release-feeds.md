@@ -35,8 +35,8 @@ Anyone can install `@pubmahub/feeds` from npm, and an application polls a feed w
 
 ## Steps
 
-- [ ] Build and pack `feeds`; install both tarballs into an empty project.
-- [ ] Hold back a package whose workspace dependency is not on npm.
+- [x] Build and pack `feeds`; install both tarballs into an empty project.
+- [x] Hold back a package whose workspace dependency is not on npm.
 - [ ] The owner publishes the first version and adds a trusted publisher.
 - [ ] An application polls a feed with the installed packages.
 
@@ -72,11 +72,11 @@ The first release waits for the owner.
 ## Definition of done
 
 - [x] Claimed: this file is in `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
 - [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
 
 ## Live test before release
@@ -91,3 +91,13 @@ The first release waits for the owner.
 | Hubs | Found where a feed declared one |
 | One YouTube channel address | Answered 404; another channel worked |
 | A feed declaring its namespaces with `https` | Content and authors were lost: [bug](../../bugs/https-namespaces-lose-content/README.md) |
+
+## Preparation record
+
+2026-12-03. `feeds` 0.1.0 and `safe-fetch` packed from this branch were installed into an empty project, which polled two real feeds: content and authors arrived, and the second poll was `unchanged`.
+
+Reviews: a high-effort code review (3 findings), a low second round (2), and a readability review. Findings and fixes are in the commit messages.
+
+**Outstanding:** the owner publishes the first version with `scripts/first-release.sh packages/feeds` and adds a trusted publisher; then an application tries the installed release. This todo stays in `ongoing/` until then.
+
+**Open question for the owner:** `feeds` asks for exactly `safe-fetch` 0.1.2. A range (`workspace:^`) would let a `safe-fetch` fix reach users without a `feeds` release, against the repository's exact-pin rule.
