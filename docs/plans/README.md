@@ -11,6 +11,6 @@ A plan is the design: what we build and why, the current state, the decisions, a
 | Plan | Status |
 |---|---|
 | [docs-site.md](docs-site.md) | Done |
-| [docs-site-install-and-runtimes.md](docs-site-install-and-runtimes.md) | In progress |
+| [docs-site-install-and-runtimes.md](docs-site-install-and-runtimes.md) | Done |
 | [docs-site-reading-aids.md](docs-site-reading-aids.md) | Done |
 | [shared-feed-packages.md](shared-feed-packages.md) | In progress |
