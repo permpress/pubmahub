@@ -45,16 +45,16 @@ function leaseEnd(query: URLSearchParams, now: Date): string | undefined {
 
 const earlier = (a: string, b: string) => (Date.parse(a) <= Date.parse(b) ? a : b);
 
-function leaseOf(secret: string | undefined, expiresAt: string): Lease {
-  return { expiresAt, ...(secret ? { secret } : {}) };
+function leaseOf(secret: string | undefined, confirmedAt: string, expiresAt: string): Lease {
+  return { confirmedAt, expiresAt, ...(secret ? { secret } : {}) };
 }
 
 /** The hub confirms what was asked for. A replaced secret is kept while its lease would run. */
-function accept(state: Subscription, expiresAt: string): Subscription {
+function accept(state: Subscription, expiresAt: string, now: Date): Subscription {
   const secret = state.pending?.secret;
   const replaced = state.active?.secret;
   const abandoned = replaced && replaced !== secret ? { abandoned: abandon(state, replaced, state.active!.expiresAt) } : {};
-  return revise(state, { active: leaseOf(secret, expiresAt), ...abandoned }, ["pending"]);
+  return revise(state, { active: leaseOf(secret, now.toISOString(), expiresAt), ...abandoned }, ["pending"]);
 }
 
 /**
@@ -63,7 +63,7 @@ function accept(state: Subscription, expiresAt: string): Subscription {
  */
 function reconfirm(state: Subscription, active: Lease, expiresAt: string): Subscription {
   const shortest = earlier(active.expiresAt, expiresAt);
-  return shortest === active.expiresAt ? state : revise(state, { active: leaseOf(active.secret, shortest) });
+  return shortest === active.expiresAt ? state : revise(state, { active: leaseOf(active.secret, active.confirmedAt, shortest) });
 }
 
 function confirmSubscribe(state: Subscription, query: URLSearchParams, challenge: string, now: Date): VerificationOutcome {
@@ -71,7 +71,7 @@ function confirmSubscribe(state: Subscription, query: URLSearchParams, challenge
   // The specification requires a lease; without one there is nothing to hold the hub to.
   if (!expiresAt || state.ended || state.pending?.mode === "unsubscribe") return refused(state);
   const confirmed = (next: Subscription): VerificationOutcome => ({ response: echo(challenge), state: next, event: "verified" });
-  if (state.pending) return confirmed(accept(state, expiresAt));
+  if (state.pending) return confirmed(accept(state, expiresAt, now));
   const { active } = state;
   // A lapsed subscription nobody is renewing is not revived.
   if (!active || Date.parse(active.expiresAt) <= now.getTime()) return refused(state);

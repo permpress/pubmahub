@@ -165,7 +165,7 @@ describe("the hub's checks", () => {
     ["a lease that is not a number", () => pair({ "hub.mode": "subscribe", "hub.lease_seconds": "1e9" })],
     ["a POST", () => { const s = subscribe().state; return [s, check(s, { "hub.mode": "subscribe", "hub.lease_seconds": "1" }, "POST")]; }],
     ["a repeated parameter", () => { const s = subscribe().state; return [s, new Request(`${check(s, { "hub.mode": "subscribe", "hub.lease_seconds": "1" }).url}&hub.challenge=b`)]; }],
-    ["a lapsed subscription nobody is renewing", () => { const s = { ...activeSubscription(), active: { expiresAt: "2026-02-01T00:00:00.000Z" } }; return [s, check(s, { "hub.mode": "subscribe", "hub.lease_seconds": "1" })]; }],
+    ["a lapsed subscription nobody is renewing", () => { const s = { ...activeSubscription(), active: { confirmedAt: "2026-01-01T00:00:00.000Z", expiresAt: "2026-02-01T00:00:00.000Z" } }; return [s, check(s, { "hub.mode": "subscribe", "hub.lease_seconds": "1" })]; }],
     ["a subscribe check while leaving", () => { const s = prepareUnsubscribe(activeSubscription(), NOW).state; return [s, check(s, { "hub.mode": "subscribe", "hub.lease_seconds": "1" })]; }],
   ];
   function pair(query: Record<string, string>): [Subscription, Request] {

@@ -1,6 +1,6 @@
 # @pubmahub/websub
 
-Subscribes to [WebSub](https://www.w3.org/TR/websub/) hubs and answers their checks, on Node 24 and Cloudflare Workers. It is not yet published, and receiving deliveries is planned.
+Subscribes to [WebSub](https://www.w3.org/TR/websub/) hubs, answers their checks, and receives their deliveries, on Node 24 and Cloudflare Workers. It is not yet published.
 
 ## Subscribe
 
@@ -45,6 +45,45 @@ Serve the callback at `callbackBase` plus one path segment, and look the subscri
 | `unsubscribed` | The subscription ended at your request | 200, echoing the challenge |
 | `denied` | The hub ended it | 200 |
 | `refused` | Nothing asked for matched | 404 |
+
+## Receive deliveries
+
+```ts
+import { handleDelivery } from "@pubmahub/websub";
+import { parseFeed } from "@pubmahub/feeds";
+
+const { response, result } = await handleDelivery(request, state, new Date(), { maxBytes: 2_000_000 });
+if (result.kind === "delivery") await saveItems(await parseFeed({ bytes: result.bytes, url: state.topic }));
+if (result.kind === "poll-topic") await schedulePoll(state.topic);
+return response;
+```
+
+`saveItems` and `schedulePoll` stand for your own code. `handleDelivery` consumes the request's body and changes no state. If you cannot keep a delivery, answer with a server error so that the hub retries.
+
+| `result.kind` | When | Response |
+|---|---|---|
+| `delivery` | The signature matches; `bytes` is the content | 204 |
+| `poll-topic` | The subscription has no secret, or the body is over `maxBytes`: fetch the topic yourself | 204 |
+| `rejected`: `signature` | A secret is set and the signature is bad or missing; no content is returned | 204 |
+| `rejected`: `not-active` | A subscribe is pending and nothing is running | 503 |
+| `rejected`: `unknown` or `expired` | No record, ended, or lapsed with nothing pending | 410 |
+| `rejected`: `method` | Not a POST | 405 |
+
+**Signed content is still a stranger's document.** Parse it and sanitise its HTML like anything you poll. Keep polling the topic, less often, while push is active.
+
+## Renew and expire
+
+```ts
+import { expirePending, needsRenewal, prepareSubscribe } from "@pubmahub/websub";
+
+let next = expirePending(state, new Date());
+if (needsRenewal(next, new Date())) {
+  const prepared = prepareSubscribe(next, { topic: next.topic, hub: next.hub, callbackBase }, new Date());
+  // save prepared.state, then send prepared.request
+}
+```
+
+Call these from your scheduler. A renewal is due once half of the lease has passed. `expirePending` gives up on a request the hub has not checked within 24 hours, and returns the same object when nothing is due. A subscription that was never confirmed is not renewed: start it again when you choose to.
 
 ## Protect the callback
 

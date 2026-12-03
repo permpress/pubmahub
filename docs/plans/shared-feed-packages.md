@@ -118,15 +118,15 @@ handleVerification(request: Request, state: Subscription | null, now: Date):
   { response: Response; state: Subscription | null;
     event: "verified" | "unsubscribed" | "denied" | "refused" };
 handleDelivery(request: Request, state: Subscription | null, now: Date, limits: { maxBytes: number }):
-  Promise<{ response: Response; state: Subscription | null; result:
+  Promise<{ response: Response; result:
     | { kind: "delivery"; bytes: Uint8Array; contentType: string }
     | { kind: "poll-topic"; reason: "too-large" | "unsigned" }
-    | { kind: "rejected"; reason: "signature" | "unknown" | "not-active" | "expired" } }>;
+    | { kind: "rejected"; reason: "method" | "signature" | "unknown" | "not-active" | "expired" } }>;
 needsRenewal(state: Subscription, now: Date): boolean;
 expirePending(state: Subscription, now: Date): Subscription;
 ```
 
-The caller picks the subscription from its own callback path. `handleDelivery` consumes the request body. If `hub` differs from the previous record, `prepareSubscribe` returns a new one; the caller keeps the old record until it ends.
+The caller picks the subscription from its own callback path. `handleDelivery` consumes the request body and changes no state. If `hub` differs from the previous record, `prepareSubscribe` returns a new one; the caller keeps the old record until it ends.
 
 ### Subscription rules
 

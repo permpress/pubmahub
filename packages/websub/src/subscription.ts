@@ -1,6 +1,7 @@
-/** A secret and until when deliveries signed with it count. Times are ISO 8601. */
+/** What the hub confirmed. Times are ISO 8601. */
 export interface Lease {
   secret?: string;
+  confirmedAt: string;
   expiresAt: string;
 }
 
@@ -97,7 +98,7 @@ export function requireSubscription(state: Subscription): void {
     throw new TypeError("the subscription is missing its callbackId, callback, topic, or hub");
   }
   const parts: [string, boolean][] = [
-    ["active", isAbsentOr(state.active, (it) => isTime(it["expiresAt"]) && isOptionalText(it["secret"]))],
+    ["active", isAbsentOr(state.active, (it) => isTime(it["confirmedAt"]) && isTime(it["expiresAt"]) && isOptionalText(it["secret"]))],
     ["pending", isAbsentOr(state.pending, (it) => (it["mode"] === "subscribe" || it["mode"] === "unsubscribe") && isTime(it["requestedAt"]) && isOptionalText(it["secret"]))],
     ["abandoned", state.abandoned === undefined || (Array.isArray(state.abandoned) && state.abandoned.every((one) => isText(one?.secret) && isTime(one?.until)))],
     ["ended", state.ended === undefined || state.ended === "denied" || state.ended === "unsubscribed"],
