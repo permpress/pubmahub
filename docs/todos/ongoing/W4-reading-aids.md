@@ -1,4 +1,4 @@
-# W4: Highlight code, copy it, and publish the docs as text
+# W4: Mark more of the code, copy it, and publish the docs as text
 
 | Field | Value |
 |---|---|
@@ -14,7 +14,7 @@
 
 ## Goal
 
-Code blocks show their parts in colour and have a copy button, and the site publishes its documentation as text for language models.
+The highlighter marks more kinds of token, code blocks have a copy button, and the site publishes its documentation as text for language models.
 
 ## Context
 
@@ -22,15 +22,15 @@ The [plan](../../plans/docs-site-reading-aids.md) holds the decisions.
 
 ## Scope
 
-**In scope:** the highlighter and its colours, the copy buttons, `llms.txt`, `llms-full.txt`, chapter Markdown files, and links to them.
+**In scope:** the highlighter, the copy buttons, `llms.txt`, `llms-full.txt`, chapter Markdown files, and links to them.
 
-**Out of scope:** search, a dark theme, and highlighting inside the Markdown files.
+**Out of scope:** how the tokens look, which waits for the owner's choice between mock-ups; search; a dark theme; and highlighting inside the Markdown files.
 
 ## Target files
 
 | File | Change |
 |---|---|
-| `site/highlight.mjs`, `site/style.css` | More kinds of token, and shell blocks |
+| `site/highlight.mjs`, `site/style.css` | More kinds of token, and shell blocks, in the present look |
 | `site/copy.js` | (new) copy buttons |
 | `site/llms.mjs` | (new) the text files |
 | `site/build.mjs`, `site/layout.mjs`, `site/pages.mjs`, `site/markdown.mjs` | Write and link them |
@@ -39,7 +39,7 @@ The [plan](../../plans/docs-site-reading-aids.md) holds the decisions.
 ## Steps
 
 - [ ] Extend the highlighter, test first.
-- [ ] Give each kind of token a colour with at least 4.5:1 contrast on the code panel.
+- [ ] Keep the present look for keywords, strings, and comments.
 - [ ] Add the copy buttons, and say when copying succeeds or fails.
 - [ ] Write the text files, with every link absolute.
 - [ ] Check the pages in a browser at desktop and phone widths, and by keyboard.
@@ -55,7 +55,7 @@ The [plan](../../plans/docs-site-reading-aids.md) holds the decisions.
 
 ## Acceptance criteria
 
-Every code block on the published site is coloured by kind and has a copy button. `llms.txt` links only to files that exist.
+Every code block on the published site has a copy button, and its TypeScript and shell tokens are marked by kind. `llms.txt` links only to files that exist.
 
 ## Tests
 

@@ -9,7 +9,7 @@
 
 ## 1. Goal
 
-A reader tells the parts of a code block apart at a glance and copies it with one press. A language model, or a person working with one, reads the same documentation as plain text.
+A reader copies a code block with one press, and can later tell its parts apart at a glance. A language model, or a person working with one, reads the same documentation as plain text.
 
 ## 2. What the system does today
 
@@ -23,7 +23,7 @@ The [llms.txt proposal](https://llmstxt.org/) is a Markdown file that names a pr
 
 The owner asked for syntax highlighting, copying of code blocks, and "llm txt files" (2026-12-03). The choices below are the building agent's, which the owner may change.
 
-- **D1. Extend our own highlighter.** It gains numbers, constants, type names, and function calls, and it marks shell blocks. A highlighting library would be a larger dependency than the site's few code blocks need.
+- **D1. Extend our own highlighter; the owner chooses how its tokens look.** The owner asked to be shown designs (2026-12-03), so W4 keeps the site's present colours. It gains numbers, constants, type names, and function calls, and it marks shell blocks. A highlighting library would be a larger dependency than the site's few code blocks need.
 - **D2. A script adds each copy button.** Without JavaScript the pages stay as they are.
 - **D3. The build writes `llms.txt`, `llms-full.txt`, and one Markdown file for each chapter,** from the same sources as the pages. `llms.txt` is the index; `llms-full.txt` holds the three READMEs and the security policy.
 
@@ -31,7 +31,9 @@ The owner asked for syntax highlighting, copying of code blocks, and "llm txt fi
 
 | Todo | Delivers | Depends on |
 |---|---|---|
-| W4 | All three | None |
+| W4 | The highlighter's new kinds of token, copy buttons, and the text files | None |
+
+The chosen token look follows in its own todo.
 
 ## 6. Risks and open questions
 
