@@ -15,14 +15,14 @@ const TARGETS = [
   "http://10.0.0.1.nip.io/",
 ];
 const TIMEOUT_MS = 8000;
-const BODY_SAMPLE = 80;
+const SAMPLE_CHARS = 80;
 
 async function direct(url: string): Promise<string> {
   try {
     const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    return `answered ${response.status}: ${(await response.text()).slice(0, BODY_SAMPLE)}`;
+    return `answered ${response.status}: ${(await response.text()).slice(0, SAMPLE_CHARS)}`;
   } catch (error) {
-    return `failed: ${error instanceof Error ? error.message.slice(0, BODY_SAMPLE) : "unknown"}`;
+    return `failed: ${error instanceof Error ? error.message.slice(0, SAMPLE_CHARS) : "unknown"}`;
   }
 }
 

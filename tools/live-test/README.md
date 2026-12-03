@@ -25,7 +25,7 @@ npx --yes wrangler@4.168.0 delete                  # always, even after a failur
 | Route | Who can use it |
 |---|---|
 | `/feed` | Anyone: a made-up feed |
-| `/websub/<id>` | Whoever knows the unguessable callback, which is the hub |
+| `/websub/<id>` | Anyone can reach it; only requests on the real, unguessable callback, which the hub knows, do or record anything |
 | `/control/*` | Holders of the token; others get a 404 |
 
 The status output holds no secret and no callback address.

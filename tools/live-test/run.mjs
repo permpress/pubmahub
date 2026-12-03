@@ -13,7 +13,7 @@ const PATIENCE_MS = 180_000;
 
 async function control(path, method = "POST") {
   const response = await fetch(`${base}/control/${path}`, { method, headers: { authorization: `Bearer ${token}` } });
-  if (!response.ok) throw new Error(`/control/${path} answered ${response.status}`);
+  if (!response.ok) throw new Error(`/control/${path} answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
   return response.json();
 }
 
@@ -27,30 +27,40 @@ async function waitFor(what, isDone) {
   }
 }
 
-const results = {};
+/** Asks the hub for a change, and fails at once if it does not accept the request. */
+async function ask(change) {
+  const answer = await control(change);
+  console.log(`${change}:`, answer);
+  if (answer.next !== "await") throw new Error(`the hub did not accept the ${change} request`);
+}
+
+/** Signed by the hub, verified, and parsed into items: nothing less counts. */
+const isProof = (entry) => entry.what === "post" && entry.kind === "delivery" && Boolean(entry.signatureMethod) && Array.isArray(entry.items);
+
 let failed = false;
-try {
-  console.log("subscribe:", await control("subscribe"));
-  const verified = await waitFor("the hub's check", ({ subscription }) => subscription?.active);
-  console.log("verified:", verified.subscription.active);
-  console.log("publish:", await control("publish"));
-  const delivered = await waitFor("a delivery", ({ log }) => log.some((entry) => entry.what === "delivery"));
-  results.delivery = delivered.log.filter((entry) => entry.what === "delivery");
-  console.log("delivery:", results.delivery);
-} catch (error) {
-  failed = true;
-  console.error(error.message);
-} finally {
-  // Whatever happened, ask the hub to forget us before the Worker is deleted.
+async function attempt(step) {
   try {
-    console.log("unsubscribe:", await control("unsubscribe"));
-    await waitFor("the unsubscribe check", ({ subscription }) => subscription?.ended);
-    console.log("unsubscribed");
+    await step();
   } catch (error) {
     failed = true;
     console.error(error.message);
   }
 }
-console.log("probe:", await control("probe"));
-console.log("log:", (await control("status", "GET")).log);
+
+await attempt(async () => {
+  await ask("subscribe");
+  const verified = await waitFor("the hub's check", ({ subscription }) => subscription?.active);
+  console.log("verified:", verified.subscription.active);
+  console.log("publish:", await control("publish"));
+  const delivered = await waitFor("a signed delivery", ({ log }) => log.some(isProof));
+  console.log("delivery:", delivered.log.filter((entry) => entry.what === "post"));
+});
+// Whatever happened, ask the hub to forget us before the Worker is deleted.
+await attempt(async () => {
+  await ask("unsubscribe");
+  await waitFor("the unsubscribe check", ({ subscription }) => subscription?.ended === "unsubscribed");
+  console.log("unsubscribed");
+});
+await attempt(async () => console.log("probe:", await control("probe")));
+await attempt(async () => console.log("log:", (await control("status", "GET")).log));
 process.exit(failed ? 1 : 0);

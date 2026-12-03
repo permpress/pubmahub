@@ -1,6 +1,6 @@
 // The whole round trip against a pretend hub. `fetch` is replaced, so nothing leaves the machine.
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { Env, Storage } from "../src/platform.js";
+import type { Env, Storage } from "../src/platform.ts";
 import worker, { Ledger } from "../src/worker.ts";
 
 const ORIGIN = "https://live-test.example.workers.dev";
@@ -65,7 +65,7 @@ describe("the live test Worker", () => {
     const status = await (await control("status", "GET")).text();
     const { subscription, log } = JSON.parse(status);
     expect(subscription.ended).toBe("unsubscribed");
-    expect(log.find((entry: { what: string }) => entry.what === "delivery")).toMatchObject({ kind: "delivery", signatureMethod: "sha1", items: ["urn:pubmahub:live-test:1", "urn:pubmahub:live-test:0"] });
+    expect(log.find((entry: { what: string }) => entry.what === "post")).toMatchObject({ kind: "delivery", signatureMethod: "sha1", items: ["urn:pubmahub:live-test:1", "urn:pubmahub:live-test:0"] });
     expect(status).not.toContain(asked.get("hub.secret"));
     expect(status).not.toContain((saved.get("subscription") as { callbackId: string }).callbackId);
   });
@@ -75,9 +75,10 @@ describe("the live test Worker", () => {
     expect((await control("status", "GET", token)).status).toBe(404);
   });
 
-  test("answers a stranger's callback with nothing to learn", async () => {
-    const { call } = deployment();
+  test("records nothing a stranger sends to a callback", async () => {
+    const { call, saved } = deployment();
     expect((await call("/websub/nonsense?hub.mode=subscribe&hub.topic=x&hub.challenge=c")).status).toBe(404);
-    expect((await call("/websub/nonsense", { method: "POST", body: "x" })).status).toBe(410);
+    expect((await call("/websub/nonsense", { method: "POST", body: "x", headers: { "x-hub-signature": "a".repeat(60_000) } })).status).toBe(410);
+    expect(saved.size).toBe(0);
   });
 });

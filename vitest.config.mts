@@ -2,11 +2,12 @@ import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { configDefaults, defineConfig } from "vitest/config";
 
 // Package tests run twice, on Node and inside the Workers runtime.
-// Files named *.node.test.ts need Node and run only there.
+// Files named *.node.test.ts need Node and run only there. Tool tests run only in the
+// Workers runtime, because workersTransport() throws anywhere else.
 const include = ["packages/*/test/**/*.test.ts", "tools/*/test/**/*.test.ts"];
 
 // Packages test against each other's source, so nothing needs building first.
-// Longer names first: an alias also matches what follows it.
+// An alias also matches subpaths, so "safe-fetch/workers" comes before "safe-fetch".
 const source = (path: string) => new URL(`packages/${path}`, import.meta.url).pathname;
 const alias = {
   "@pubmahub/safe-fetch/workers": source("safe-fetch/src/workers.ts"),
