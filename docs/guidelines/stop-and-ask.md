@@ -36,7 +36,7 @@ Rules for the moments when an agent must wait for the owner. They protect money,
 - Why it matters: the plan allows only permissively licensed dependencies, and MPL-2.0 asks for changed files to be shared.
 - Options: A accept it as an exception; B refuse it and replace Vitest, which brings it in. Recommended: A, because it is used only in development and no published package includes it.
 - The owner's words: "accept the mpl-2.0." (2026-12-03).
-- Our reading (the owner may correct it): `lightningcss` may stay while it is a development dependency that no published package ships. Another non-permissive dependency still needs its own decision.
+- Our reading (the owner may correct it): `lightningcss`, with its per-platform packages, may stay while it is a development dependency that no published package ships. Another non-permissive dependency still needs its own decision.
 
 ## Record each owner decision in this format
 

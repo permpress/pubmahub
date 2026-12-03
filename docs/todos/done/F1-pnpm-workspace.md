@@ -22,5 +22,5 @@ The repository builds and tests TypeScript packages on Node 24 and in a Workers 
 
 - pnpm 12.24.0, TypeScript 7.0.2, Vitest 5.1.2, `@cloudflare/vitest-plugin` 1.9.2, Node 24.
 - `ws` is overridden to 8.23.0, because the test tooling pinned a release with a high-severity advisory. The image library with LGPL binaries is removed from the tooling.
-- `lightningcss` (MPL-2.0), a development-only part of Vitest, remains; the owner has not confirmed that exception to D10.
+- `lightningcss` (MPL-2.0), a development-only part of Vitest, remains; the owner had not confirmed that exception to D10. Update, 2026-12-03: accepted in [D-003](../../guidelines/stop-and-ask.md).
 - Actions are pinned and locked. CI does not yet verify the lock file.
