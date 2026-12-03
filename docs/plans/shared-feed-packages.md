@@ -168,7 +168,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | [F6](../todos/done/F6-discovery.md) (done) | `discoverFeeds` and `discoverHubs` | F2, F4b | Headers take precedence over links in the document |
 | [F5](../todos/done/F5-poll-feed.md) (done) | `pollFeed` | F2, F4b, F6 | Validators, redirects, `Retry-After`, backoff; applying a result twice or late is safe |
 | [F7](../todos/done/F7-release-feeds.md) (done) | Release `feeds`; trial from a fresh project | F3, F5, F6 | A fresh project polls a feed with the installed packages |
-| F8 | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |
+| [F8](../todos/ongoing/F8-websub-subscribe.md) | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |
 | F9 | Signed delivery and renewal | F4b, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
 | F10 | Release `websub`; live check against a real hub or websub.rocks | F7, F9 | One signed delivery parsed, or the check marked pending |
 
