@@ -25,7 +25,7 @@ scripts/worktree-new.sh feat/b2a-login-form   # pulls main, creates ../feat-b2a-
 
 ## Commits
 
-Conventional Commits: `type(scope): summary`. Summary is imperative, lowercase, no period, about 72 characters. Breaking changes use `!` or a `BREAKING CHANGE:` footer. The body explains **why**. Agent commits may name the agent in a `Co-Authored-By` trailer. **MUST NOT** put links to agent sessions in commit messages or PR text.
+Conventional Commits: `type(scope): summary`. Summary is imperative, lowercase, no period, about 72 characters. Breaking changes use `!` or a `BREAKING CHANGE:` footer. The body explains **why**. **MUST NOT** add attribution lines to commit messages or PR descriptions: no agent `Co-Authored-By` trailer, no "Generated with" line, and no link to an agent session.
 
 ## Pull requests
 
