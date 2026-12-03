@@ -1,0 +1,26 @@
+# pubmahub
+
+TypeScript packages for working with feeds (RSS, Atom, JSON Feed, and podcasts) and for push delivery through [WebSub](https://www.w3.org/TR/websub/). They target Node 24 and Cloudflare Workers.
+
+| Package | What it does | State |
+|---|---|---|
+| [`@pubmahub/safe-fetch`](packages/safe-fetch/README.md) | Requests addresses that strangers chose, with guards against reaching private networks | Built, not yet published. Weaker on Workers: read its limits |
+| `@pubmahub/feeds` | Parses, discovers, and polls feeds | Planned |
+| `@pubmahub/websub` | Subscribes to hubs and receives deliveries | Planned |
+
+The design and order of work are in [the plan](docs/plans/shared-feed-packages.md).
+
+## Work on it
+
+You need Node.js 24 and pnpm.
+
+```sh
+pnpm install
+make ci
+```
+
+`make ci` runs the checks and tests that CI runs. Rules for contributors and coding agents are in [AGENTS.md](AGENTS.md).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

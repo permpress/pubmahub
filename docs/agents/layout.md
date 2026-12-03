@@ -1,0 +1,15 @@
+# Layout
+
+| Path | What it holds |
+|---|---|
+| `packages/` | Published TypeScript packages; `safe-fetch` guards outbound requests |
+| `package.json`, `pnpm-lock.yaml` | Private workspace root and development dependencies (pnpm) |
+| `pnpm-workspace.yaml`, `vitest.config.mts`, `tsconfig*.json` | Workspace, test, and type settings |
+| `docs/` | Everything written down; see [docs/README.md](../README.md) |
+| `scripts/` | Repo tooling: todo, doc-index and fact-log checks; bare-clone and worktree helpers |
+| `.github/` | Workflows, dependabot, PR and issue templates |
+
+## One home per concept
+
+- One home per concept: search before writing a helper or a doc.
+- A new top-level folder needs a row here and, if it is a design choice, an ADR.
