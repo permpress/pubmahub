@@ -1,7 +1,9 @@
 // Removes the document type declaration before tokenizing. The tokenizer would end it
 // at the first ">", turning markup inside an entity value into real elements.
 
-const OPENINGS = ["<!DOCTYPE", "<!--", "<?"];
+const OPENINGS = ["<!DOCTYPE", "<!--"];
+/** What can follow "<" to start an element. */
+const NAME_START = /^<[A-Za-z_:\u0080-\uffff]/;
 
 /** Where the text after `close` begins, or -1 if `close` has not arrived. */
 function after(text: string, close: string, from: number): number {
@@ -48,8 +50,10 @@ export function withoutDoctype(text: string): string | null {
         kept += text.slice(copied, open);
         copied = at;
       }
-    } else if (start.length < 9 && OPENINGS.some((opening) => opening.startsWith(start))) return null;
-    else return kept + text.slice(copied);
+    } else if (NAME_START.test(start)) return kept + text.slice(copied);
+    else if (start === "<" || (start.length < 9 && OPENINGS.some((opening) => opening.startsWith(start)))) return null;
+    // Anything else is junk before the root, not the root: look further.
+    else at = open + 1;
     if (at < 0) return null;
   }
 }

@@ -1,5 +1,6 @@
 import { Parser, type ParserOptions } from "htmlparser2";
 import { withoutDoctype } from "./doctype.ts";
+import { MarkupCheck } from "./markup.ts";
 import { keyForUndeclared, keyForUri } from "./namespaces.ts";
 
 /** Content before the root element longer than this is refused. */
@@ -34,20 +35,28 @@ export interface XmlOutcome {
 
 export class XmlError extends Error {}
 
-/** The tokenizer reports a self-closing tag like a missing end tag; this tells them apart. */
-class Tokenizer extends Parser {
-  selfClosing = false;
-  override onselfclosingtag(endIndex: number): void {
-    this.selfClosing = true;
-    super.onselfclosingtag(endIndex);
-    this.selfClosing = false;
-  }
+/** Longer namespace names and base addresses are ignored: each is repeated into every key or child. */
+const URI_LIMIT = 1024;
+const BASE_LIMIT = 2048;
+const DECLARATION_LIMIT = 64;
+
+/** Prefix declarations, chained to the enclosing ones; "" is the default namespace. */
+interface Scope {
+  own: ReadonlyMap<string, string>;
+  outer: Scope | undefined;
 }
 
 interface Frame {
   element: XmlElement;
-  /** Prefix to namespace key; "" is the default namespace. */
-  scope: ReadonlyMap<string, string>;
+  scope: Scope | undefined;
+}
+
+function lookup(scope: Scope | undefined, prefix: string): string | undefined {
+  for (let at = scope; at; at = at.outer) {
+    const key = at.own.get(prefix);
+    if (key !== undefined) return key;
+  }
+  return undefined;
 }
 
 function split(qualified: string): [prefix: string, local: string] {
@@ -56,20 +65,20 @@ function split(qualified: string): [prefix: string, local: string] {
 }
 
 function resolveBase(value: string | undefined, parent: string): string {
-  if (value === undefined) return parent;
-  return URL.parse(value.trim(), parent)?.href ?? parent;
+  if (value === undefined || value.length > BASE_LIMIT) return parent;
+  const resolved = URL.parse(value.trim(), parent)?.href;
+  return resolved !== undefined && resolved.length <= BASE_LIMIT ? resolved : parent;
 }
 
-function frame(tag: string, raw: Record<string, string>, parent: { scope: ReadonlyMap<string, string>; base: string }): Frame {
+function frame(tag: string, raw: Record<string, string>, outer: Scope | undefined, base: string): Frame {
   const entries = Object.entries(raw);
-  const declarations = entries.filter(([name]) => name === "xmlns" || name.startsWith("xmlns:"));
-  let scope = parent.scope;
-  if (declarations.length > 0) {
-    const next = new Map(scope);
-    for (const [name, uri] of declarations) next.set(name.slice(6), uri === "" ? "" : keyForUri(uri));
-    scope = next;
+  const own = new Map<string, string>();
+  for (const [name, uri] of entries) {
+    if (name !== "xmlns" && !name.startsWith("xmlns:")) continue;
+    if (own.size < DECLARATION_LIMIT && uri.length <= URI_LIMIT) own.set(name.slice(6), uri === "" ? "" : keyForUri(uri));
   }
-  const keyOf = (prefix: string) => scope.get(prefix) ?? (prefix === "" ? "" : keyForUndeclared(prefix));
+  const scope = own.size > 0 ? { own, outer } : outer;
+  const keyOf = (prefix: string) => lookup(scope, prefix) ?? (prefix === "" ? "" : keyForUndeclared(prefix));
   const attributes = new Map<string, string>();
   for (const [name, value] of entries) {
     if (name === "xmlns" || name.startsWith("xmlns:")) continue;
@@ -78,8 +87,7 @@ function frame(tag: string, raw: Record<string, string>, parent: { scope: Readon
     attributes.set(prefix === "" ? local : `${prefix === "xml" ? "xml" : keyOf(prefix)}:${local}`, value);
   }
   const [prefix, name] = split(tag);
-  const base = resolveBase(attributes.get("xml:base"), parent.base);
-  return { scope, element: { ns: keyOf(prefix), name, tag, attributes, base } };
+  return { scope, element: { ns: keyOf(prefix), name, tag, attributes, base: resolveBase(attributes.get("xml:base"), base) } };
 }
 
 /**
@@ -93,11 +101,11 @@ export function readXml(
 ): XmlOutcome {
   const stack: Frame[] = [];
   const outcome: XmlOutcome = { damaged: false, warnings: [], stopped: false };
-  const root = { scope: new Map<string, string>(), base: options.baseUrl };
 
   const damage = (warning: string) => {
     outcome.damaged = true;
-    if (outcome.warnings.length < WARNING_LIMIT && !outcome.warnings.includes(warning)) outcome.warnings.push(warning);
+    const text = warning.slice(0, 100);
+    if (outcome.warnings.length < WARNING_LIMIT && !outcome.warnings.includes(text)) outcome.warnings.push(text);
   };
   const heed = (answer: void | "stop") => {
     if (answer !== "stop") return;
@@ -106,47 +114,69 @@ export function readXml(
   };
 
   const settings: ParserOptions = { xmlMode: true, decodeEntities: true };
-  const tokenizer: Tokenizer = new Tokenizer(
+  const tokenizer: Parser = new Parser(
     {
       onopentag(tag, attributes) {
         if (outcome.stopped) return;
         if (stack.length >= options.maxDepth) throw new XmlError(`elements are nested more than ${options.maxDepth} deep`);
-        const opened = frame(tag, attributes, stack.length ? { scope: stack.at(-1)!.scope, base: stack.at(-1)!.element.base } : root);
+        const parent = stack.at(-1);
+        const opened = frame(tag, attributes, parent?.scope, parent?.element.base ?? options.baseUrl);
         stack.push(opened);
         heed(handlers.open(opened.element));
       },
       ontext(text) {
         if (!outcome.stopped && stack.length > 0) heed(handlers.text(text));
       },
-      onclosetag(tag, implied) {
+      onclosetag() {
         if (outcome.stopped) return;
         const closed = stack.pop();
-        if (!closed) return;
-        if (implied && !tokenizer.selfClosing) damage(`<${tag.slice(0, 40)}> was never closed`);
-        heed(handlers.close(closed.element));
+        if (closed) heed(handlers.close(closed.element));
+      },
+      onprocessinginstruction(name, data) {
+        // A document type that reaches the tokenizer would be cut at its first ">", and the
+        // rest of its entity definitions read as elements. Nothing after it can be trusted.
+        if (name.startsWith("!") && /doctype|<|\[/i.test(data.slice(1))) {
+          throw new XmlError("a document type declaration appears where none belongs");
+        }
       },
     },
     settings,
   );
 
+  const check = new MarkupCheck(damage);
+  const feed = (text: string) => {
+    check.write(text);
+    tokenizer.write(text);
+  };
+
+  // What precedes the root is gathered until any document type in it can be removed.
   let prolog: string | null = "";
+  let retryAt = 0;
+  const settle = () => {
+    const cleaned = withoutDoctype(prolog!);
+    if (cleaned === null) return false;
+    prolog = null;
+    feed(cleaned);
+    return true;
+  };
   for (const chunk of chunks) {
-    if (prolog === null) tokenizer.write(chunk);
+    if (prolog === null) feed(chunk);
     else {
       prolog += chunk;
-      const cleaned = withoutDoctype(prolog);
-      if (cleaned !== null) {
-        prolog = null;
-        tokenizer.write(cleaned);
-      } else if (prolog.length > PROLOG_LIMIT) throw new XmlError("no root element near the start");
+      // Waiting for the text to double keeps tiny pieces from making this quadratic.
+      if (prolog.length >= retryAt && !settle()) retryAt = prolog.length * 2;
+      if (prolog !== null && prolog.length > PROLOG_LIMIT) throw new XmlError("no root element near the start");
     }
     if (outcome.stopped) return outcome;
   }
-  // A document too short to settle the question has no room for a document type and a root.
-  if (prolog !== null) {
-    if (/<!DOCTYPE/i.test(prolog)) damage("the document ends before its root element");
-    else tokenizer.write(prolog);
+  if (prolog !== null && !settle()) {
+    // No root arrived. An unfinished document type must not reach the tokenizer.
+    if (/<!DOCTYPE/i.test(prolog!)) damage("the document ends before its root element");
+    else feed(prolog!);
   }
-  if (!outcome.stopped) tokenizer.end();
+  if (!outcome.stopped) {
+    tokenizer.end();
+    check.end();
+  }
   return outcome;
 }

@@ -33,6 +33,10 @@ describe("choosing an encoding", () => {
     expect(chooseEncoding(latin, typed('application/rss+xml; charset="KOI8-R"')).label).toBe("koi8-r");
   });
 
+  test("accepts a charset in single quotes", () => {
+    expect(chooseEncoding(latin, typed("text/xml; charset='koi8-r'"))).toEqual({ label: "koi8-r", warnings: [] });
+  });
+
   test("distrusts a UTF-8 header the bytes contradict", () => {
     const choice = chooseEncoding(latin, typed("text/xml; charset=utf-8"));
     expect(choice.label).toBe("windows-1252");

@@ -16,7 +16,7 @@ function byteOrderMark(b: Uint8Array): string | undefined {
 }
 
 function headerCharset(headers: Headers | undefined): string | undefined {
-  return /;\s*charset\s*=\s*"?([^\s";,]+)/i.exec(headers?.get("content-type") ?? "")?.[1];
+  return /;\s*charset\s*=\s*["']?([^\s"';,]+)/i.exec(headers?.get("content-type") ?? "")?.[1];
 }
 
 function declaredCharset(bytes: Uint8Array): string | undefined {
