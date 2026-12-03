@@ -105,14 +105,14 @@ interface Subscription {
   v: 1; rev: number; callbackId: string; callback: string; topic: string; hub: string;
   active?: { secret?: string; expiresAt: string };
   pending?: { mode: "subscribe" | "unsubscribe"; secret?: string; requestedAt: string };
-  abandoned?: { secret?: string; until: string };         // a change that timed out
+  abandoned?: { secret: string; until: string };          // replaced or timed out
   ended?: "denied" | "unsubscribed";
 }
 prepareSubscribe(previous: Subscription | null,
   options: { topic: string; hub: string; callbackBase: string; leaseSeconds?: number }, now: Date):
   { state: Subscription; request: OutboundRequest };       // save the state, then send
 prepareUnsubscribe(state: Subscription, now: Date): { state: Subscription; request: OutboundRequest };
-recordSubscribeResponse(latest: Subscription, sentRev: number, result: FetchResult):
+recordHubResponse(latest: Subscription, sentRev: number, result: FetchResult):
   { state: Subscription; next: "await" | "retry" | "failed"; redirect?: { url: string; permanent: boolean } };
 handleVerification(request: Request, state: Subscription | null, now: Date):
   { response: Response; state: Subscription | null;
@@ -133,7 +133,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | Event | Behaviour |
 |---|---|
 | Verification matching the pending topic and mode | Echo the challenge as `application/octet-stream` with `nosniff`; apply the pending change |
-| Hub reconfirms an active subscription | Confirm it and take the new lease; keep the secret |
+| Hub reconfirms an active subscription | Confirm it; take the new lease only if it ends sooner; keep the secret |
 | Any other verification | 404 |
 | Hub sends a denial | End the subscription |
 | Renewal pending | The active secret and lease stay in force; accept either secret until verified |

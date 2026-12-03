@@ -22,7 +22,7 @@ The [WebSub Recommendation](https://www.w3.org/TR/websub/) of 2 June 2026, secti
 
 ## Scope
 
-**In scope:** A new private `packages/websub`; `prepareSubscribe`, `prepareUnsubscribe`, `recordSubscribeResponse`, `handleVerification`.
+**In scope:** A new private `packages/websub`; `prepareSubscribe`, `prepareUnsubscribe`, `recordHubResponse`, `handleVerification`.
 
 **Out of scope:** Deliveries, renewal timing, and expiring pending changes (F9). Publishing (F10).
 

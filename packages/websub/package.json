@@ -10,5 +10,8 @@
   },
   "dependencies": {
     "@pubmahub/safe-fetch": "workspace:^"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

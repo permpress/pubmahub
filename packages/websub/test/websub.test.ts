@@ -1,6 +1,6 @@
 import type { FetchResult } from "@pubmahub/safe-fetch";
 import { describe, expect, test } from "vitest";
-import { handleVerification, prepareSubscribe, prepareUnsubscribe, recordSubscribeResponse, type Subscription } from "../src/index.ts";
+import { handleVerification, prepareSubscribe, prepareUnsubscribe, recordHubResponse, type Subscription } from "../src/index.ts";
 
 const NOW = new Date("2026-03-01T00:00:00.000Z");
 const options = { topic: "https://example.com/feed", hub: "https://hub.example.com/", callbackBase: "https://app.example.com/websub" };
@@ -45,6 +45,11 @@ describe("asking to subscribe", () => {
     expect(state.pending!.secret).toBeUndefined();
   });
 
+  test("keeps the pending secret when a request is repeated", () => {
+    const first = subscribe().state;
+    expect(subscribe(first).state.pending!.secret).toBe(first.pending!.secret);
+  });
+
   test("keeps the callback and the active secret while a renewal is pending", () => {
     const before = activeSubscription();
     const { state } = subscribe(before);
@@ -65,6 +70,9 @@ describe("asking to subscribe", () => {
     ["a hub that is not on the web", () => subscribe(null, { hub: "ftp://hub/" })],
     ["a lease of nothing", () => subscribe(null, { leaseSeconds: 0 })],
     ["an unknown state version", () => subscribe({ ...subscribe().state, v: 2 as 1 })],
+    ["a pending part that is not an object", () => subscribe({ ...subscribe().state, pending: "x" as never })],
+    ["a secret that is not text", () => subscribe({ ...subscribe().state, pending: { mode: "subscribe", requestedAt: NOW.toISOString(), secret: {} as never } })],
+    ["a revision that cannot grow", () => subscribe({ ...subscribe().state, rev: Number.MAX_SAFE_INTEGER })],
     ["unsubscribing what has ended", () => prepareUnsubscribe({ ...activeSubscription(), ended: "denied" }, NOW)],
   ])("throws for %s", (_what, act) => {
     expect(act).toThrow(TypeError);
@@ -73,7 +81,7 @@ describe("asking to subscribe", () => {
 
 describe("the hub's immediate answer", () => {
   const sent = () => subscribe().state;
-  const record = (result: FetchResult, state = sent()) => recordSubscribeResponse(state, state.rev, result);
+  const record = (result: FetchResult, state = sent()) => recordHubResponse(state, state.rev, result);
 
   test.each([202, 204])("waits for the check after %i", (status) => {
     expect(record(answer(status))).toMatchObject({ next: "await", state: { rev: 0 } });
@@ -93,8 +101,11 @@ describe("the hub's immediate answer", () => {
     expect(record(answer(status, { location: "/v2" }))).toMatchObject({ next: "retry", redirect: { url: "https://hub.example.com/v2", permanent } });
   });
 
-  test("gives up rather than send a secret over plain HTTP", () => {
-    expect(record(answer(307, { location: "http://hub.example.com/" })).next).toBe("failed");
+  test.each<[string, () => Subscription]>([
+    ["a subscribe", sent],
+    ["an unsubscribe", () => prepareUnsubscribe(activeSubscription(), NOW).state],
+  ])("gives up rather than follow %s from HTTPS to plain HTTP", (_what, make) => {
+    expect(record(answer(307, { location: "http://hub.example.com/" }), make()).next).toBe("failed");
   });
 
   test.each([["timeout", "retry"], ["network", "retry"], ["blocked", "failed"]] as const)("after a %s failure says %s", (reason, next) => {
@@ -104,7 +115,7 @@ describe("the hub's immediate answer", () => {
   test("changes nothing when the check arrived first", () => {
     const before = sent();
     const verified = confirm(before).state!;
-    expect(recordSubscribeResponse(verified, before.rev, answer(400))).toEqual({ state: verified, next: "await" });
+    expect(recordHubResponse(verified, before.rev, answer(400))).toEqual({ state: verified, next: "await" });
   });
 });
 
@@ -119,10 +130,22 @@ describe("the hub's checks", () => {
     expect(result.state!.pending).toBeUndefined();
   });
 
-  test("takes a new lease when the hub checks a running subscription again", () => {
-    const active = activeSubscription();
-    const result = confirm(active, new Date("2026-03-01T00:30:00.000Z"));
-    expect(result).toMatchObject({ event: "verified", state: { active: { secret: active.active!.secret, expiresAt: "2026-03-01T01:30:00.000Z" } } });
+  const lease = (state: Subscription, seconds: string) =>
+    handleVerification(check(state, { "hub.mode": "subscribe", "hub.lease_seconds": seconds }), state, NOW);
+
+  test.each([["31536000", "2026-03-01T01:00:00.000Z"], ["60", "2026-03-01T00:01:00.000Z"]])(
+    "lets an unasked check with a lease of %s shorten the lease but not extend it",
+    (seconds, expiresAt) => {
+      const active = activeSubscription();
+      expect(lease(active, seconds)).toMatchObject({ event: "verified", state: { active: { secret: active.active!.secret, expiresAt } } });
+    },
+  );
+
+  test("keeps the replaced secret when a renewal is confirmed", () => {
+    const before = activeSubscription();
+    const renewed = confirm(subscribe(before).state).state!;
+    expect(renewed.abandoned).toEqual({ secret: before.active!.secret, until: before.active!.expiresAt });
+    expect(renewed.active!.secret).not.toBe(before.active!.secret);
   });
 
   test("believes no lease longer than a year", () => {
@@ -173,6 +196,11 @@ describe("the hub's checks", () => {
     expect(result).toMatchObject({ event: "denied", state: { ended: "denied", rev: active.rev + 1 } });
     expect(result.response.status).toBe(200);
     expect(result.state!.active).toBeUndefined();
+  });
+
+  test("does not call a denied subscription unsubscribed", () => {
+    const denied = { ...activeSubscription(), ended: "denied" as const };
+    expect(handleVerification(check(denied, { "hub.mode": "unsubscribe" }), denied, NOW).event).toBe("refused");
   });
 
   test("does not revive an ended subscription", () => {

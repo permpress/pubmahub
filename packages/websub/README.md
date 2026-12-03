@@ -5,12 +5,12 @@ Subscribes to [WebSub](https://www.w3.org/TR/websub/) hubs and answers their che
 ## Subscribe
 
 ```ts
-import { prepareSubscribe, recordSubscribeResponse } from "@pubmahub/websub";
+import { prepareSubscribe, recordHubResponse } from "@pubmahub/websub";
 
 const { state, request } = prepareSubscribe(previous, { topic, hub, callbackBase: "https://app.example.com/websub" }, new Date());
 await save(state);
 const result = await safeFetch(request, net); // from @pubmahub/safe-fetch
-const recorded = recordSubscribeResponse(await load(state.callbackId), state.rev, result);
+const recorded = recordHubResponse(await load(state.callbackId), state.rev, result);
 await save(recorded.state);
 ```
 
@@ -22,7 +22,7 @@ await save(recorded.state);
 | `retry` | Send again later; with `redirect`, send the same request to that address |
 | `failed` | The pending change is dropped; anything active stays |
 
-Limit how many redirects you follow. A redirect that would carry the secret over plain HTTP is reported as `failed`.
+Limit how many redirects you follow. A redirect from an HTTPS hub to plain HTTP is reported as `failed`. A repeated subscribe request keeps the pending secret, because the hub's check does not say which request it answers.
 
 ## Answer the hub's checks
 
@@ -46,9 +46,11 @@ Serve the callback at `callbackBase` plus one path segment, and look the subscri
 
 ## Protect the callback
 
-- Each subscription gets its own callback, ending in 256 random bits. Anyone who learns it can end the subscription, so do not log or publish it.
+- Each subscription gets its own callback, ending in 256 random bits. Anyone who learns it can end the subscription or shorten its lease, so do not log or publish it.
 - Serve it over HTTPS.
 - A secret is sent only to an HTTPS hub. Store it as you would any credential.
 - The challenge is echoed as `application/octet-stream` with `nosniff`, so that a browser does not run it.
 
-A renewal keeps the callback, although the specification advises a new one, so that one record covers the renewal. A new hub or topic gets a new record; keep the old one until it ends. No lease is believed for more than a year.
+A renewal keeps the callback, although the specification advises a new one, so that one record covers the renewal. A new hub or topic gets a new record; unsubscribe the old one and keep it until that is confirmed.
+
+No lease is believed for more than a year. A check that nothing asked for can shorten a lease but not extend it.
