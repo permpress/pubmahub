@@ -16,13 +16,19 @@ In December 2026 a deployed Worker subscribed at `pubsubhubbub.appspot.com`, rec
 import { prepareSubscribe, recordHubResponse } from "@pubmahub/websub";
 
 const { state, request } = prepareSubscribe(previous, { topic, hub, callbackBase: "https://app.example.com/websub" }, new Date());
-await save(state);
+// Replace the revision you loaded. A new record has a new callback ID, so nothing is stored under it yet.
+const replacedRev = previous?.callbackId === state.callbackId ? previous.rev : undefined;
+await save(state, { onlyIfRevisionIs: replacedRev });
 const result = await safeFetch(request, net); // from @pubmahub/safe-fetch
-const recorded = recordHubResponse(await load(state.callbackId), state.rev, result);
-await save(recorded.state);
+const latest = await load(state.callbackId);
+if (!latest) return; // deleted while the request was out: nothing to record
+const recorded = recordHubResponse(latest, state.rev, result);
+if (recorded.state !== latest) await save(recorded.state, { onlyIfRevisionIs: latest.rev });
 ```
 
-`save` and `load` stand for your own storage. `topic` and `hub` come from `discoverHubs` in `@pubmahub/feeds`. **Save the state before you send**, because a hub may check the callback before it answers. Save each later state only over the revision it came from.
+`save` and `load` stand for your own storage. `topic` and `hub` come from `discoverHubs` in `@pubmahub/feeds`. **Save the state before you send**, because a hub may check the callback before it answers.
+
+**Save each state only over the revision it came from.** `save(state, { onlyIfRevisionIs: n })` stands for a write that throws unless the stored revision is `n`; with `undefined`, it writes only where nothing is stored. After a throw, the subscription has moved on: stop, load it again, and decide afresh. A save without that condition can undo a hub's check that arrived after your load, and the callback then refuses deliveries.
 
 | `next` | Meaning |
 |---|---|
@@ -41,7 +47,8 @@ import { handleVerification } from "@pubmahub/websub";
 
 const state = await load(callbackIdFromPath); // or null
 const outcome = handleVerification(request, state, new Date());
-if (outcome.state !== state) await save(outcome.state);
+// A changed state always has a record. The extra checks are for the type checker.
+if (state && outcome.state && outcome.state !== state) await save(outcome.state, { onlyIfRevisionIs: state.rev });
 return outcome.response;
 ```
 
@@ -61,12 +68,16 @@ import { handleDelivery } from "@pubmahub/websub";
 import { parseFeed } from "@pubmahub/feeds";
 
 const { response, result } = await handleDelivery(request, state, new Date(), { maxBytes: 2_000_000 });
-if (result.kind === "delivery") await saveItems(await parseFeed({ bytes: result.bytes, url: state.topic }));
-if (result.kind === "poll-topic") await schedulePoll(state.topic);
+// A delivery or a poll always has a record. The `&& state` checks are for the type checker.
+if (result.kind === "delivery" && state) {
+  const headers = new Headers({ "content-type": result.contentType }); // may name the character set
+  await saveParseResult(await parseFeed({ bytes: result.bytes, headers, url: state.topic }));
+}
+if (result.kind === "poll-topic" && state) await schedulePoll(state.topic);
 return response;
 ```
 
-`saveItems` and `schedulePoll` stand for your own code. `handleDelivery` changes no state, and may consume the request's body. If you cannot keep a delivery, answer with a server error so that the hub retries.
+`saveParseResult` and `schedulePoll` stand for your own code. `handleDelivery` changes no state, and may consume the request's body. If you cannot keep a delivery, answer with a server error so that the hub retries.
 
 | `result.kind` | When | Response |
 |---|---|---|
@@ -84,11 +95,11 @@ return response;
 ```ts
 import { expirePending, needsRenewal, prepareSubscribe } from "@pubmahub/websub";
 
-let next = expirePending(state, new Date());
-if (next !== state) await save(next);
-if (needsRenewal(next, new Date())) {
-  const prepared = prepareSubscribe(next, { topic: next.topic, hub: next.hub, callbackBase }, new Date());
-  // save prepared.state, then send prepared.request
+const current = expirePending(state, new Date());
+if (current !== state) await save(current, { onlyIfRevisionIs: state.rev });
+if (needsRenewal(current, new Date())) {
+  const prepared = prepareSubscribe(current, { topic: current.topic, hub: current.hub, callbackBase }, new Date());
+  // save prepared.state over current.rev, send prepared.request, and record the answer as above
 }
 ```
 

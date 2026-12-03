@@ -83,6 +83,20 @@ describe("the hub's immediate answer", () => {
   const sent = () => subscribe().state;
   const record = (result: FetchResult, state = sent()) => recordHubResponse(state, state.rev, result);
 
+  test.each([202, 204, 429, 500, 503])("returns the very state it was given after %i, so a caller can skip the save", (status) => {
+    const state = sent();
+    expect(record(answer(status), state).state).toBe(state);
+  });
+
+  test.each<[string, FetchResult]>([
+    ["a timeout", { ok: false, reason: "timeout", url: options.hub }],
+    ["a network failure", { ok: false, reason: "network", url: options.hub }],
+    ["a redirect", answer(307, { location: "/v2" })],
+  ])("returns the very state it was given after %s", (_what, result) => {
+    const state = sent();
+    expect(record(result, state).state).toBe(state);
+  });
+
   test.each([202, 204])("waits for the check after %i", (status) => {
     expect(record(answer(status))).toMatchObject({ next: "await", state: { rev: 0 } });
   });
@@ -115,7 +129,9 @@ describe("the hub's immediate answer", () => {
   test("changes nothing when the check arrived first", () => {
     const before = sent();
     const verified = confirm(before).state!;
-    expect(recordHubResponse(verified, before.rev, answer(400))).toEqual({ state: verified, next: "await" });
+    const outcome = recordHubResponse(verified, before.rev, answer(400));
+    expect(outcome.next).toBe("await");
+    expect(outcome.state).toBe(verified);
   });
 });
 
@@ -214,5 +230,32 @@ describe("the hub's checks", () => {
   test("does not revive an ended subscription", () => {
     const denied = { ...activeSubscription(), ended: "denied" as const };
     expect(confirm(denied).event).toBe("refused");
+  });
+});
+
+describe("saving after the hub's immediate answer", () => {
+  /** A caller's storage as the README describes it, for writes that replace a record: one throws unless the stored revision is the expected one. */
+  function revisionCheckedStore(first: Subscription) {
+    let stored = first;
+    return {
+      load: () => stored,
+      save(next: Subscription, { onlyIfRevisionIs }: { onlyIfRevisionIs: number }) {
+        if (stored.rev !== onlyIfRevisionIs) throw new Error("the revision moved on");
+        stored = next;
+      },
+    };
+  }
+
+  test("a write conditional on the loaded revision keeps a check that arrived after the load", () => {
+    const sent = subscribe().state;
+    const store = revisionCheckedStore(sent);
+    const loaded = store.load();
+    // Meanwhile the hub's check arrives and is saved.
+    const confirmed = confirm(loaded).state!;
+    store.save(confirmed, { onlyIfRevisionIs: loaded.rev });
+    expect(confirmed.rev).toBeGreaterThan(loaded.rev);
+    const recorded = recordHubResponse(loaded, sent.rev, answer(400));
+    expect(() => store.save(recorded.state, { onlyIfRevisionIs: loaded.rev })).toThrow("the revision moved on");
+    expect(store.load().active).toBeDefined();
   });
 });
