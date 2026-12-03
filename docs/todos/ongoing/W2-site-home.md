@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | ID | `W2` |
-| Status | `ready` |
+| Status | `ongoing` |
 | Plan | [plan](../../plans/docs-site.md), D4 and D5; D-004 in the [decision log](../../guidelines/stop-and-ask.md) |
 | Depends on | W1 |
 | ADRs | 0006 |
@@ -72,7 +72,7 @@ None.
 
 ## Definition of done
 
-- [ ] Claimed: first commit moved this file `ready/` -> `ongoing/`
+- [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
 - [ ] Follows the applicable guidelines
 - [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
 - [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
