@@ -5,6 +5,7 @@ import { requireDate, requireSubscription, revise, type Lease, type Subscription
 export interface VerificationOutcome {
   /** Send this to the hub, after saving the state. */
   response: Response;
+  /** The very value you passed in when nothing changed; otherwise a new revision to save. */
   state: Subscription | null;
   /**
    * "verified" and "unsubscribed": what was asked for is confirmed. "denied": the hub

@@ -57,7 +57,7 @@ describe("the content type of a delivery", () => {
   test("lets the parser read the character set the hub declared", async () => {
     const state = active();
     const feed = '<rss version="2.0"><channel><title>Café</title></channel></rss>';
-    const body = Uint8Array.from(feed, (character) => character.charCodeAt(0)); // ISO-8859-1
+    const body = Uint8Array.from(feed, (character) => character.charCodeAt(0)); // one byte for each character, which is ISO-8859-1 here
     const signature = await sign(state.active!.secret!, body);
     const request = new Request(state.callback, { method: "POST", headers: { "content-type": "application/rss+xml; charset=iso-8859-1", "x-hub-signature": signature }, body });
     const { result } = await handleDelivery(request, state, NOW, { maxBytes: 1000 });

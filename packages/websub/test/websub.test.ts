@@ -223,7 +223,7 @@ describe("the hub's checks", () => {
 });
 
 describe("saving after the hub's immediate answer", () => {
-  /** A caller's storage as the README describes it: a write throws unless the stored revision is the expected one. */
+  /** A caller's storage as the README describes it, for writes that replace a record: one throws unless the stored revision is the expected one. */
   function revisionCheckedStore(first: Subscription) {
     let stored = first;
     return {
@@ -239,7 +239,9 @@ describe("saving after the hub's immediate answer", () => {
     const sent = subscribe().state;
     const store = revisionCheckedStore(sent);
     const loaded = store.load();
-    store.save(confirm(loaded).state!, { onlyIfRevisionIs: loaded.rev });
+    // Meanwhile the hub's check arrives and is saved.
+    const confirmed = confirm(loaded).state!;
+    store.save(confirmed, { onlyIfRevisionIs: loaded.rev });
     const recorded = recordHubResponse(loaded, sent.rev, answer(400));
     expect(() => store.save(recorded.state, { onlyIfRevisionIs: loaded.rev })).toThrow("the revision moved on");
     expect(store.load().active).toBeDefined();

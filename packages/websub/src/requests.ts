@@ -19,6 +19,7 @@ export interface PreparedRequest {
 }
 
 export interface HubResponseOutcome {
+  /** The very object you passed in when nothing changed; otherwise a new revision to save. */
   state: Subscription;
   /**
    * "await": nothing to do now, because the hub's check is due or this answer is stale.
