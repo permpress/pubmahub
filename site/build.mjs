@@ -9,6 +9,8 @@ import { chapterPage, homePage, packagesPage, securityPage } from "./pages.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PACKAGE_FOLDERS = ["safe-fetch", "feeds", "websub"];
+/** Files in `site/` that are published as they are. */
+const ASSETS = ["style.css", "home.js"];
 
 export async function buildSite(outDir) {
   const packages = new Map();
@@ -28,13 +30,15 @@ export async function buildSite(outDir) {
   ]);
 
   // Everything is read and rendered before the old site is removed, so a bad source leaves it alone.
-  const stylesheet = await readFile(join(ROOT, "site", "style.css"));
+  const assets = await Promise.all(ASSETS.map(async (name) => [name, await readFile(join(ROOT, "site", name))]));
   await rm(outDir, { recursive: true, force: true });
   for (const [path, html] of pages) {
     await mkdir(dirname(join(outDir, path)), { recursive: true });
     await writeFile(join(outDir, path), html);
   }
-  await writeFile(join(outDir, "style.css"), stylesheet);
+  for (const [name, bytes] of assets) {
+    await writeFile(join(outDir, name), bytes);
+  }
   return [...pages.keys()];
 }
 

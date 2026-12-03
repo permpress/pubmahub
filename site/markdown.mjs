@@ -40,7 +40,7 @@ export function readSections(markdown, file) {
   return sections;
 }
 
-function headingId(text) {
+export function headingId(text) {
   return text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

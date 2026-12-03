@@ -1,6 +1,7 @@
 import { CHAPTERS } from "./chapters.mjs";
-import { codeBlock, installCommand, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
+import { codeBlock, headingId, installCommand, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
 import { page, singleColumn } from "./layout.mjs";
+import { STEPS } from "./pipeline.mjs";
 
 /**
  * `packages` maps a package's folder name to `{ name, version, file, sections }`, where `file` is the
@@ -87,11 +88,49 @@ ${renderMarkdown([...policy.values()].join("\n\n"), "SECURITY.md")}
 }
 
 export function homePage() {
-  const chapters = CHAPTERS.map((chapter) => `<li><a href="guide/${chapter.slug}.html">${chapter.name}</a></li>`);
-  const body = singleColumn(`<h1>Follow a feed <span>from the web to your database</span></h1>
-<p class="lede">TypeScript packages for RSS, Atom, JSON Feed, podcasts, and WebSub push, on Node 24 and Cloudflare Workers.</p>
-<ol>
-${chapters.join("\n")}
-</ol>`);
-  return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push.", root: "", body });
+  const stepTabs = STEPS.map((step, index) => {
+    return `<li><a href="#${step.id}" data-step="${step.id}" data-answer="${answerId(step, step.answers[0])}"><span class="step-number">0${index + 1}</span><strong>${step.label}</strong><code>${step.functionName}</code></a></li>`;
+  });
+  const body = `<main id="content" class="home">
+<h1>Follow a feed <span>from the web to your database</span></h1>
+<p class="lede">TypeScript packages for RSS, Atom, JSON Feed, podcasts, and WebSub push, on Node and Cloudflare Workers. Choose the step you are on, then what happened.</p>
+<p>The code leaves out imports. <code>net</code> is what you pass to <code>safeFetch</code>. Other names that the packages do not export stand for your own code.</p>
+<nav aria-label="Steps"><ol class="steps">
+${stepTabs.join("\n")}
+</ol></nav>
+${STEPS.map(stepPanel).join("\n")}
+<p id="announcement" class="visually-hidden" role="status"></p>
+${codeBlock("npm install @pubmahub/safe-fetch @pubmahub/feeds @pubmahub/websub", "sh")}
+</main>`;
+  return page({ title: "pubmahub: feeds and WebSub for TypeScript", description: "TypeScript packages for feeds and WebSub push, on Node and Cloudflare Workers.", root: "", script: "home.js", body });
+}
+
+function chapterName(slug) {
+  return CHAPTERS.find((chapter) => chapter.slug === slug).name;
+}
+
+function answerId(step, answer) {
+  return `${step.id}-${headingId(answer.name)}`;
+}
+
+function stepPanel(step) {
+  const question = `${step.label}: what happened?`;
+  const choices = step.answers.map((answer) => `<a href="#${answerId(step, answer)}" data-answer="${answerId(step, answer)}">${answer.name}</a>`);
+  const answerArticles = step.answers.map((answer) => `<article class="answer" id="${answerId(step, answer)}">
+<div class="code">
+${codeBlock(`${step.sharedCode}\n${answer.code}`, "ts")}</div>
+<div class="meaning">
+<h3>${answer.title}</h3>
+<p>${answer.meaning}</p>
+<p><strong>Do next:</strong> ${answer.nextMove}</p>
+<p><a href="guide/${step.chapterSlug}.html">Read the chapter: ${chapterName(step.chapterSlug)}</a></p>
+</div>
+</article>`);
+  return `<section class="step" id="${step.id}">
+<h2>${question}</h2>
+<nav class="choices" aria-label="${question}">
+${choices.join("\n")}
+</nav>
+${answerArticles.join("\n")}
+</section>`;
 }
