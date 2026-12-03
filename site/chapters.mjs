@@ -87,7 +87,7 @@ export const CHAPTERS = [
 
 /**
  * Returns the README sections that `chapter` shows, in order, and throws when its README lacks one.
- * `packages` is as for `chapterPage`.
+ * `packages` maps a package's folder name to an object holding its README's `file` and `sections`.
  */
 export function chapterSections(chapter, packages) {
   const { file, sections } = packages.get(chapter.packageFolder);

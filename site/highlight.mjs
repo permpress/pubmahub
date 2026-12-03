@@ -8,9 +8,9 @@ function tokenPattern(parts, flags) {
   return new RegExp(parts.map((part) => part.source).join("|"), flags);
 }
 
-// Rejects `anew` and the property read `a.new`, and accepts the spread `...new Set()`.
+// With `new` as the word: rejects `anew` and the property read `a.new`, accepts the spread `...new Set()`.
 const WORD_START = /(?<![\w$])(?<!(?<!\.)\.)/.source;
-// Rejects `newer` and the property keys `new:` and `new?:`.
+// With `new` as the word: rejects `newer` and the property keys `new:` and `new?:`.
 const WORD_END = /(?![\w$]|\??:)/.source;
 // `default` takes a colon in a `switch`, so at the start of a line it needs no `WORD_END`. A line
 // that ends in a comma is an object key instead.

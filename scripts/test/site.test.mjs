@@ -174,7 +174,7 @@ for (const [what, markdown, expected] of [
   ["a link with a title", '[a](../x.md "T")', `[a](${REPOSITORY_URL}/blob/main/packages/x.md "T")`],
   ["an address in angle brackets", "[a](<../x y.md>)", `[a](${REPOSITORY_URL}/blob/main/packages/x%20y.md)`],
   ["an escaped address with spaces around it", "[a]( ../a\\_b.md )", `[a](${REPOSITORY_URL}/blob/main/packages/a_b.md)`],
-  ["a link shown in code beside a real one", "`[b](../x.md)` [b](../x.md)\n\n```md\n[b](../x.md)\n```", `\`[b](../x.md)\` [b](${REPOSITORY_URL}/blob/main/packages/x.md)\n\n\`\`\`md\n[b](../x.md)\n\`\`\``],
+  ["a real link beside links shown in code", "`[b](../x.md)` [b](../x.md)\n\n```md\n[b](../x.md)\n```", `\`[b](../x.md)\` [b](${REPOSITORY_URL}/blob/main/packages/x.md)\n\n\`\`\`md\n[b](../x.md)\n\`\`\``],
 ]) {
   test(`${what} is made absolute, and only the link`, () => {
     assert.equal(absoluteLinks(markdown, "packages/feeds/README.md"), expected);
@@ -204,8 +204,8 @@ test("an object key named default, and type before in, are not keywords", () => 
   assert.equal(highlight("if (type in map) {}", "ts"), `${mark("keyword", "if")} (type ${mark("keyword", "in")} map) {}`);
 });
 
-test("a relative link the rewrite cannot find is refused by file", () => {
-  assert.throws(() => absoluteLinks("[a\n](../x.md\n'T')", "x.md"), /x\.md has a relative link the text files cannot carry/);
+test("a relative link with a single-quoted title is refused, naming the file", () => {
+  assert.throws(() => absoluteLinks("[a](../x.md 'T')", "x.md"), /x\.md has a relative link the text files cannot carry/);
 });
 
 /** The WCAG relative luminance of a `#rrggbb` colour. */
@@ -239,7 +239,7 @@ test("every page loads the copy script, and every chapter names its Markdown", a
   assert.match(await read("guide/subscribe.html"), /<link rel="alternate" type="text\/markdown" href="subscribe\.md">/);
 });
 
-test("every page shows the mark and names both icons", async () => {
+test("every page shows the logo and names both icons", async () => {
   for (const path of written.filter((file) => file.endsWith(".html"))) {
     const html = await read(path);
     assert.match(html, /<link rel="icon" href="(\.\.\/)?favicon\.svg" type="image\/svg\+xml">/, path);

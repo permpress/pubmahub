@@ -74,9 +74,12 @@ export function renderMarkdown(markdown, file) {
   return marked.parser(tokens).replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
 }
 
-// Code, which is left as written, or the destination of an inline link, with its title if it has one.
+// Code in backticks, which is left as written, or the end of an inline link such as `](../x.md "T")`.
+// It does not know `~~~` or indented code, other title quotes, or brackets in an address: the checks
+// after the rewrite refuse whatever it gets wrong there.
 const CODE_OR_DESTINATION = /(?<code>```[\s\S]*?```|`[^`\n]*`)|\]\(\s*(?<address><[^<>\n]*>|[^()\s]+)(?<title>\s+"[^"\n]*")?\s*\)/g;
-const ESCAPE = /\\([!-/:-@[-`{-~])/g;
+// A Markdown escape, such as the backslash in `a\_b`: one before any ASCII punctuation.
+const BACKSLASH_ESCAPE = /\\([!-/:-@[-`{-~])/g;
 
 /**
  * Returns Markdown taken from `file` with each link's address made absolute, for readers outside the
@@ -84,16 +87,19 @@ const ESCAPE = /\\([!-/:-@[-`{-~])/g;
  */
 export function absoluteLinks(markdown, file) {
   const fileUrl = `${REPOSITORY_URL}/blob/main/${file}`;
+  // Only for its refusals: these tokens are thrown away.
   new Marked().walkTokens(lexer(markdown), (token) => checkAndResolveToken(token, file, fileUrl));
   // marked cannot write Markdown back, so the addresses are replaced in the source text.
   const rewritten = markdown.replace(CODE_OR_DESTINATION, (found, ...rest) => {
+    // A replacer's last argument holds the named groups.
     const { code, address, title = "" } = rest.at(-1);
     if (code) {
       return found;
     }
-    const target = new URL(address.replace(/^<|>$/g, "").replace(ESCAPE, "$1"), fileUrl);
+    const target = new URL(address.replace(/^<|>$/g, "").replace(BACKSLASH_ESCAPE, "$1"), fileUrl);
     return `](${target.href}${title})`;
   });
+  // With no base, only an absolute address parses: a relative one here was missed.
   new Marked().walkTokens(lexer(rewritten), (token) => {
     if (token.type === "link" && !URL.canParse(token.href)) {
       throw new Error(`${file} has a relative link the text files cannot carry: ${token.href}. Write it as [text](address)`);
