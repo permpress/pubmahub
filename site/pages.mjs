@@ -21,7 +21,7 @@ export function chapterPage(chapter, packages) {
 ${chapterList(chapter)}
 <main id="content">
 <div class="opening">
-<p class="kicker"><span class="caps">Chapter ${index + 1}</span> · ${packageName}</p>
+<p class="kicker"><span class="caps">Chapter ${index + 1}</span> · ${packageName} · <a href="${chapter.slug}.md">Markdown</a></p>
 <h1>${chapter.title} <span>${chapter.titleAccent}</span></h1>
 <p class="lede">${chapter.lede}</p>
 </div>
@@ -34,7 +34,8 @@ ${previousAndNext(index)}
 </div>
 </main>
 </div>`;
-  return page({ title: `${chapter.name} · pubmahub`, description: chapter.lede, root: "../", currentNavId: "guide", body });
+  const markdownPath = `${chapter.slug}.md`;
+  return page({ title: `${chapter.name} · pubmahub`, description: chapter.lede, root: "../", currentNavId: "guide", markdownPath, body });
 }
 
 function chapterList(currentChapter) {

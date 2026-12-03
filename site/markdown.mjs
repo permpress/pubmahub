@@ -1,6 +1,5 @@
 import { Marked, lexer } from "marked";
-import { highlightTypeScript } from "./highlight.mjs";
-import { escapeHtml } from "./html.mjs";
+import { highlight } from "./highlight.mjs";
 
 export const REPOSITORY_URL = "https://github.com/permpress/pubmahub";
 
@@ -75,6 +74,23 @@ export function renderMarkdown(markdown, file) {
   return marked.parser(tokens).replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
 }
 
+/**
+ * Returns Markdown taken from `file` with each link's address made absolute, for readers outside the
+ * repository. Refuses what `renderMarkdown` refuses.
+ */
+export function absoluteLinks(markdown, file) {
+  const fileUrl = `${REPOSITORY_URL}/blob/main/${file}`;
+  const changes = new Map();
+  new Marked().walkTokens(lexer(markdown), (token) => {
+    const written = token.href;
+    checkAndResolveToken(token, file, fileUrl);
+    if (token.type === "link" && token.href !== written) {
+      changes.set(`](${written})`, `](${token.href})`);
+    }
+  });
+  return [...changes].reduce((text, [relative, absolute]) => text.replaceAll(relative, absolute), markdown);
+}
+
 /** Throws for a token the site must not publish, and makes a link's address absolute. */
 function checkAndResolveToken(token, file, fileUrl) {
   if (token.type === "html") {
@@ -96,8 +112,6 @@ function checkAndResolveToken(token, file, fileUrl) {
   token.href = target.href;
 }
 
-const TYPESCRIPT_LANGUAGES = new Set(["ts", "typescript", "js"]);
-
 /** The first shell block of a README's introduction, which says how to install the package. */
 export function installCommand(introduction, file) {
   const block = lexer(introduction).find((token) => token.type === "code" && token.lang === "sh");
@@ -108,7 +122,6 @@ export function installCommand(introduction, file) {
 }
 
 export function codeBlock(source, language) {
-  const html = TYPESCRIPT_LANGUAGES.has(language) ? highlightTypeScript(source) : escapeHtml(source);
   // Focusable, so that a keyboard can scroll a long line into view.
-  return `<pre class="panel" tabindex="0"><code>${html}</code></pre>\n`;
+  return `<pre class="panel" tabindex="0"><code>${highlight(source, language)}</code></pre>\n`;
 }

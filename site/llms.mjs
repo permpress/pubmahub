@@ -1,0 +1,83 @@
+// The documentation as plain text for language models, after the proposal at https://llmstxt.org/.
+import { CHAPTERS } from "./chapters.mjs";
+import { absoluteLinks, installCommand, INTRO, REPOSITORY_URL } from "./markdown.mjs";
+
+/** Where the site is published. The text files are read away from it, so their links are absolute. */
+export const SITE_URL = "https://permpress.github.io/pubmahub/";
+
+const SUMMARY = "TypeScript packages for RSS, Atom, JSON Feed, podcasts, and WebSub push, on Node and Cloudflare Workers.";
+
+/**
+ * Returns a map from each text file's path in the site to its content. `packages` is as for
+ * `chapterPage`, and `policy` is the sections of SECURITY.md.
+ */
+export function textFiles(packages, policy) {
+  const chapters = CHAPTERS.map((chapter) => [`guide/${chapter.slug}.md`, chapterText(chapter, packages)]);
+  return new Map([["llms.txt", index(packages)], ["llms-full.txt", fullText(packages, policy)], ...chapters]);
+}
+
+function index(packages) {
+  const chapterLines = CHAPTERS.map((chapter) => `- [${chapter.name}](${SITE_URL}guide/${chapter.slug}.md): ${chapter.lede}`);
+  const packageLines = [...packages.values()].map(({ name, version, file, sections }) => {
+    const install = installCommand(sections.get(INTRO), file);
+    return `- [${name}](https://www.npmjs.com/package/${name}): version ${version}. Install with \`${install}\`.`;
+  });
+  return `# pubmahub
+
+> ${SUMMARY}
+
+Feeds, and the addresses in them, come from strangers. Request them with the checks of \`@pubmahub/safe-fetch\`, and sanitise any HTML from a feed before showing it.
+
+## Guide
+
+${chapterLines.join("\n")}
+
+## Packages
+
+${packageLines.join("\n")}
+
+## Optional
+
+- [Everything in one file](${SITE_URL}llms-full.txt): the three packages' READMEs and the security policy
+- [Source repository](${REPOSITORY_URL})
+`;
+}
+
+function chapterText(chapter, packages) {
+  const { name: packageName, file, sections } = packages.get(chapter.packageFolder);
+  const reference = chapter.headings.map((heading) => sections.get(heading).trim()).join("\n\n");
+  const notes = chapter.notes.map((note) => `- ${noteAsMarkdown(note)}`).join("\n");
+  return `# ${chapter.name}
+
+Package: \`${packageName}\`
+
+${chapter.lede}
+
+${notes}
+
+${absoluteLinks(reference, file)}
+`;
+}
+
+const NOTE_MARKS = new Map([["strong", "**"], ["em", "*"], ["code", "`"]]);
+
+/** A side note is written in HTML, using only the tags in `NOTE_MARKS`. */
+function noteAsMarkdown(note) {
+  return note.replace(/<\/?(\w+)>/g, (tag, name) => {
+    if (!NOTE_MARKS.has(name)) {
+      throw new Error(`a side note uses ${tag}, which has no Markdown form here`);
+    }
+    return NOTE_MARKS.get(name);
+  });
+}
+
+function fullText(packages, policy) {
+  const documents = [...packages.values()].map(({ name, file, sections }) => wholeDocument(name, file, sections));
+  return `${[...documents, wholeDocument("Security", "SECURITY.md", policy)].join("\n\n")}\n`;
+}
+
+/** A Markdown file put back together from its sections, under `title`. */
+function wholeDocument(title, file, sections) {
+  const body = [...sections.values()].map((section) => section.trim()).filter(Boolean);
+  return `# ${title}\n\n${absoluteLinks(body.join("\n\n"), file)}`;
+}

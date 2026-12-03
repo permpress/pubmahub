@@ -64,9 +64,18 @@ code { font-family: var(--code-font); font-size: 0.9em; }
   line-height: 1.75;
 }
 .panel code { font-size: 14px; }
-.keyword { color: var(--link); }
-.comment { color: var(--ink-muted); }
-.string { font-weight: 500; }
+.tok-keyword { color: var(--link); font-weight: 500; }
+.tok-string { color: #00645a; }
+.tok-constant { color: #8f3f00; }
+.tok-type { color: #6a1b9a; }
+.tok-call { color: #1746b0; }
+.tok-comment { color: #645a88; }
+
+/* The button is a tab standing on the panel, so that it never covers code. */
+.copyable { margin: 16px 0 22px; }
+.copyable .panel { margin-block: 0; }
+.copy { display: block; min-height: 32px; margin: 0 6px 0 auto; padding: 4px 14px; background: var(--panel); border: 2px solid var(--ink); border-bottom: 0; color: var(--ink); font: 12px var(--code-font); cursor: pointer; }
+.copy:hover { background: var(--ink); color: var(--page); }
 
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
@@ -115,6 +124,7 @@ th { font: 12px var(--code-font); color: var(--ink-muted); border-bottom-color: 
 .answer .code { flex: 3 1 520px; min-width: 0; }
 .meaning { flex: 2 1 280px; min-width: 0; align-self: start; margin-top: 16px; padding: 4px 20px; border-top: 4px solid var(--accent); background: var(--panel); }
 .meaning h3 { margin: 12px 0 0; font-size: 24px; }
+footer.site { margin-top: 24px; padding: 16px 40px 32px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink-soft); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 1100px) {
@@ -125,6 +135,7 @@ th { font: 12px var(--code-font); color: var(--ink-muted); border-bottom-color: 
 
 @media (max-width: 760px) {
   header.site { padding: 12px 20px; }
+  footer.site { padding-inline: 20px; }
   .column, .home { padding: 24px 20px; }
   .guide { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 24px 20px; }
 }

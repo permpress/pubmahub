@@ -5,8 +5,9 @@ import { dirname, join, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { buildSite } from "../../site/build.mjs";
 import { CHAPTERS } from "../../site/chapters.mjs";
-import { highlightTypeScript } from "../../site/highlight.mjs";
-import { installCommand, INTRO, readSections, renderMarkdown } from "../../site/markdown.mjs";
+import { highlight } from "../../site/highlight.mjs";
+import { SITE_URL } from "../../site/llms.mjs";
+import { absoluteLinks, installCommand, INTRO, readSections, renderMarkdown } from "../../site/markdown.mjs";
 import { chapterPage } from "../../site/pages.mjs";
 
 test("sections split at ## headings, and the title is left out of the introduction", () => {
@@ -70,12 +71,41 @@ test("the install command is the introduction's shell block", () => {
   assert.throws(() => installCommand("Text.", "x.md"), /x\.md has no "sh" block/);
 });
 
+const mark = (kind, html) => `<span class="tok-${kind}">${html}</span>`;
+
 test("code colouring escapes markup and leaves words inside strings and comments alone", () => {
   assert.equal(
-    highlightTypeScript('const a = "<new>"; // if'),
-    '<span class="keyword">const</span> a = <span class="string">&quot;&lt;new&gt;&quot;</span>; <span class="comment">// if</span>',
+    highlight('const a = "<new>"; // if', "ts"),
+    `${mark("keyword", "const")} a = ${mark("string", "&quot;&lt;new&gt;&quot;")}; ${mark("comment", "// if")}`,
   );
-  assert.equal(highlightTypeScript('"https://x"'), '<span class="string">&quot;https://x&quot;</span>');
+  assert.equal(highlight('"https://x"', "ts"), mark("string", "&quot;https://x&quot;"));
+});
+
+test("numbers, constants, type names, and calls each have their own kind", () => {
+  assert.equal(
+    highlight("load(null, 2_000_000, new Date())", "ts"),
+    `${mark("call", "load")}(${mark("constant", "null")}, ${mark("constant", "2_000_000")}, ${mark("keyword", "new")} ${mark("type", "Date")}())`,
+  );
+});
+
+test("a keyword used as a property name is not marked as one", () => {
+  assert.equal(highlight("a.from({ new: 1, of: b.new })", "ts"), `a.${mark("call", "from")}({ new: ${mark("constant", "1")}, of: b.new })`);
+  assert.equal(highlight("[...new Set()]", "ts"), `[...${mark("keyword", "new")} ${mark("type", "Set")}()]`);
+});
+
+test("digits inside a name are part of the name", () => {
+  assert.equal(highlight("sha256 = base64url", "ts"), "sha256 = base64url");
+});
+
+test("a shell line marks its command, options, package names, and comment", () => {
+  assert.equal(
+    highlight("npm install -D @pubmahub/feeds # <dev>", "sh"),
+    `${mark("call", "npm")} install ${mark("constant", "-D")} ${mark("string", "@pubmahub/feeds")} ${mark("comment", "# &lt;dev&gt;")}`,
+  );
+});
+
+test("a block in another language is only escaped", () => {
+  assert.equal(highlight("if <x>", ""), "if &lt;x&gt;");
 });
 
 test("a chapter shows its side notes before its reference text", () => {
@@ -95,14 +125,55 @@ before(async () => {
 });
 after(() => rm(outDir, { recursive: true, force: true }));
 
-test("the build writes every chapter and the other pages", () => {
-  const chapterFiles = CHAPTERS.map((chapter) => `guide/${chapter.slug}.html`);
-  assert.deepEqual(written.toSorted(), ["index.html", "packages.html", "security.html", ...chapterFiles].toSorted());
+test("the build writes every page, and the text files for language models", () => {
+  const chapterFiles = CHAPTERS.flatMap((chapter) => [`guide/${chapter.slug}.html`, `guide/${chapter.slug}.md`]);
+  assert.deepEqual(written.toSorted(), ["index.html", "packages.html", "security.html", "llms.txt", "llms-full.txt", ...chapterFiles].toSorted());
+});
+
+const read = (path) => readFile(join(outDir, path), "utf8");
+
+test("llms.txt has a title and a summary, and links every chapter's text to a file", async () => {
+  const index = await read("llms.txt");
+  assert.match(index, /^# pubmahub\n\n> \S/);
+  const own = [...index.matchAll(/\]\(([^)]+)\)/g)].map(([, url]) => url).filter((url) => url.startsWith(SITE_URL));
+  assert.equal(own.length, CHAPTERS.length + 1);
+  for (const url of own) {
+    assert.ok(written.includes(url.slice(SITE_URL.length)), url);
+  }
+});
+
+test("a chapter's text holds its warnings as Markdown, then its README sections", async () => {
+  const text = await read("guide/ask-again.md");
+  assert.match(text, /^# Ask again, politely\n/);
+  assert.match(text, /- \*\*Save the items before the state,\*\*/);
+  assert.ok(text.indexOf("- **Save the items") < text.indexOf("## Poll a feed"));
+  assert.doesNotMatch(text.split("## Poll a feed")[0], /<[a-z]/);
+});
+
+test("the full text holds every package's README and the security policy", async () => {
+  const full = await read("llms-full.txt");
+  for (const heading of ["# @pubmahub/safe-fetch", "# @pubmahub/feeds", "# @pubmahub/websub", "# Security"]) {
+    assert.ok(`\n${full}`.includes(`\n${heading}\n`), heading);
+  }
+});
+
+test("a relative link is made absolute in the text files", () => {
+  assert.equal(
+    absoluteLinks("[a](../safe-fetch/README.md) [b](https://example.com/x)", "packages/feeds/README.md"),
+    "[a](https://github.com/permpress/pubmahub/blob/main/packages/safe-fetch/README.md) [b](https://example.com/x)",
+  );
+});
+
+test("every page loads the copy script, and every chapter names its Markdown", async () => {
+  for (const path of written.filter((file) => file.endsWith(".html"))) {
+    assert.match(await read(path), /<script src="(\.\.\/)?copy\.js" defer><\/script>/, path);
+  }
+  assert.match(await read("guide/subscribe.html"), /<link rel="alternate" type="text\/markdown" href="subscribe\.md">/);
 });
 
 test("every link between the pages leads to a file, and to an id when it names one", async () => {
   const broken = [];
-  for (const path of written) {
+  for (const path of written.filter((file) => file.endsWith(".html"))) {
     const html = await readFile(join(outDir, path), "utf8");
     for (const [, href] of html.matchAll(/ (?:href|src)="([^"]+)"/g)) {
       if (/^https?:/.test(href)) {
