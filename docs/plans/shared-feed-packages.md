@@ -161,7 +161,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 |---|---|---|---|
 | [F1](../todos/done/F1-pnpm-workspace.md) (done) | pnpm workspace on Node 24; tests on Node and in a Workers runtime | None | A package passes in both |
 | [F2](../todos/done/F2-safe-fetch.md) (done; probe pending) | `safe-fetch` with both transports (D5) | F1 | Tests for private targets, redirects, binary byte cap, and time; a deployed probe records what Workers reaches |
-| [F3](../todos/ongoing/F3-release-safe-fetch.md) | First release: `safe-fetch` alone (D11 to D13) | F2 | It installs from npm; the packed files are checked |
+| [F3](../todos/done/F3-release-safe-fetch.md) (done) | First release: `safe-fetch` alone (D11 to D13) | F2 | It installs from npm; the packed files are checked |
 | [F4a](../todos/done/F4a-read-feed-xml.md) (done) | Read feed XML safely: encodings, tokenizer, entity and depth rules (D9) | F1 | Legacy encodings, entity attacks, deep and cut-off documents |
 | [F4b](../todos/done/F4b-parse-feeds.md) (done) | `parseFeed` for RSS, Atom, and JSON Feed, with identity (D6, D7) | F4a | Fixtures for each format, broken feeds, and large podcasts |
 | F6 | `discoverFeeds` and `discoverHubs` | F2, F4b | Headers take precedence over links in the document |
