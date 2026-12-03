@@ -24,14 +24,18 @@ Nothing is published yet, and nothing deploys. Every release needs the owner's y
 
 ### The first version of a package is staged by hand
 
-npm's trusted publishing is configured in a package's settings, so the package must exist first. The owner, signed in to npm with two-factor authentication:
+npm's trusted publishing is configured in a package's settings, so the package must exist first. The owner needs npm 11.15.0 or later (`npm --version`) and must be signed in with two-factor authentication. Stop if any command fails:
 
 ```sh
-make ci && node scripts/check-package.mjs --out release
+make ci &&
+node scripts/check-package.mjs --out release &&
 npm stage publish ./release/pubmahub-safe-fetch-0.1.0.tgz --access public
 npm stage list @pubmahub/safe-fetch      # find the stage id
+npm stage download <stage-id>            # inspect what will be published
 npm stage approve <stage-id>
 ```
+
+npm's web documentation says a new name can be staged, but the help bundled with npm 11.17.0 says the package must already exist. If staging the new name is refused, publish the same checked tarball with `npm publish <tarball> --access public`.
 
 Staging a new name publishes a public `0.0.0-stage` placeholder. A version staged from a laptop carries no provenance.
 
@@ -39,7 +43,7 @@ Then, in the package's npm settings, add a trusted publisher (repository `permpr
 
 ### Later versions are staged by CI
 
-Raise the version in a PR. After it merges, run the Release workflow on `main`, then approve the staged version on npm. The job holding the publishing permission runs no repository code. Source: npm's [staged publishing](https://docs.npmjs.com/staged-publishing) and [trusted publishing](https://docs.npmjs.com/trusted-publishers) documentation, read 2026-12-03.
+Raise the version in a PR. After it merges, run the Release workflow on `main`. Inspect the staged version with `npm stage download <stage-id>`, then approve it. The job holding the publishing permission runs no repository code. Source: npm's [staged publishing](https://docs.npmjs.com/staged-publishing) and [trusted publishing](https://docs.npmjs.com/trusted-publishers) documentation, read 2026-12-03.
 
 ## Toolchain
 

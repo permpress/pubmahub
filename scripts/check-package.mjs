@@ -2,14 +2,15 @@
 // Builds and packs each publishable package, checks what would ship, then installs the
 // tarball into an empty project and uses it. No network is needed.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const PACKAGES = ["packages/safe-fetch"];
+// `portable` names the exports that must run where Node modules do not exist.
+const PACKAGES = [{ directory: "packages/safe-fetch", portable: [".", "./workers"] }];
 const REQUIRED = ["LICENSE", "README.md", "package.json"];
 const BUILT = /^dist\/[\w.-]+(\/[\w.-]+)*\.(js|d\.ts)$/;
 const NOT_BUILT = /(^|\/)(test|tests|fixtures|__tests__)\/|\.(test|spec)\./;
@@ -32,15 +33,38 @@ export function checkFiles(manifest, files) {
   return problems;
 }
 
+const SPECIFIER = /\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
+
+/** Node modules reachable from `entry` through relative imports. `read` returns a file's text. */
+export function nodeImports(entry, read) {
+  const seen = new Set();
+  const found = [];
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, specifier] of read(file).matchAll(SPECIFIER)) {
+      if (specifier.startsWith("node:")) found.push(`${file} imports ${specifier}`);
+      else if (specifier.startsWith(".")) visit(posix.join(posix.dirname(file), specifier));
+    }
+  };
+  visit(posix.normalize(entry));
+  return found;
+}
+
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 
-/** Packs into `destination` and returns the tarball path and the problems found. */
-export function checkPackage(directory, destination) {
+/** Builds and packs into `destination`, and returns the tarball path and the problems found. */
+export function checkPackage({ directory, portable }, destination) {
   const cwd = join(ROOT, directory);
   run(process.execPath, [join(ROOT, "scripts/build-package.mjs")], cwd);
   const manifest = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
   const [packed] = Object.values(JSON.parse(run("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", destination], cwd)));
   const problems = checkFiles(manifest, packed.files.map((file) => file.path));
+  if (problems.length === 0) {
+    for (const name of portable) {
+      problems.push(...nodeImports(manifest.exports[name].default, (file) => readFileSync(join(cwd, file), "utf8")));
+    }
+  }
   return { manifest, tarball: join(destination, basename(packed.filename)), problems };
 }
 
@@ -68,14 +92,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const work = mkdtempSync(join(tmpdir(), "check-package-"));
   let failed = false;
   try {
-    for (const directory of PACKAGES) {
-      const { manifest, tarball, problems } = checkPackage(directory, out ?? work);
+    for (const target of PACKAGES) {
+      const { manifest, tarball, problems } = checkPackage(target, work);
       if (problems.length === 0) consume(manifest, tarball, work);
-      for (const problem of problems) console.error(`${directory}: ${problem}`);
-      if (problems.length > 0) {
-        failed = true;
-        if (existsSync(tarball)) rmSync(tarball);
-      } else console.log(`package: ok (${manifest.name}@${manifest.version})`);
+      for (const problem of problems) console.error(`${target.directory}: ${problem}`);
+      if (problems.length > 0) failed = true;
+      else {
+        // Only a tarball that passed every check reaches the output directory.
+        if (out) copyFileSync(tarball, join(out, basename(tarball)));
+        console.log(`package: ok (${manifest.name}@${manifest.version})`);
+      }
     }
   } finally {
     rmSync(work, { recursive: true, force: true });

@@ -16,8 +16,8 @@ defaults:
     shell: bash
 
 jobs:
-  # Development dependencies run here, so this job can mint no publishing token.
-  pack:
+  # The whole test toolchain runs here, so nothing built in this job is published.
+  verify:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -29,6 +29,19 @@ jobs:
         with: { node-version-file: .nvmrc, package-manager-cache: false }
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: make ci
+
+  # A fresh checkout that runs only the build and the package check. No publishing token.
+  pack:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version-file: .nvmrc, package-manager-cache: false }
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: node scripts/check-package.mjs --out release
       - uses: actions/upload-artifact@v7.0.2
         with: { name: tarballs, path: release/*.tgz, if-no-files-found: error }
