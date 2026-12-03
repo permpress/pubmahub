@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | ID | `W5` |
-| Status | `ongoing` |
+| Status | `done` |
 | Plan | [plan](../../plans/docs-site-install-and-runtimes.md), D1 to D3 |
 | Depends on | W4 |
 | ADRs | 0006 |
 | Branch | `docs/w5-install-and-runtimes` |
 | PR title | `docs: offer pnpm and bun, and say where each package runs` |
 | Size | M |
-| PR | — |
+| PR | #30 |
 
 ## Goal
 
@@ -37,10 +37,10 @@ The [plan](../../plans/docs-site-install-and-runtimes.md) holds the measurements
 
 ## Steps
 
-- [ ] Write the support sections from the plan's measurements.
-- [ ] Add the chooser, test first.
-- [ ] Show the sections on the packages page.
-- [ ] Check in a browser at desktop and phone widths, and by keyboard.
+- [x] Write the support sections from the plan's measurements.
+- [x] Add the chooser, test first.
+- [x] Show the sections on the packages page.
+- [x] Check in a browser at desktop and phone widths, and by keyboard.
 
 ## Edge cases (must be covered)
 
@@ -75,9 +75,23 @@ None beyond the plan's.
 ## Definition of done
 
 - [x] Claimed: first commit moved this file `ready/` -> `ongoing/`
-- [ ] Follows the applicable guidelines
-- [ ] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
-- [ ] If code changed: `write-readable-code` readability review run; findings fixed or explained
-- [ ] Copy drafted with `/writing` and reviewed with `/writing-review`
-- [ ] `make check` and `make test` green
-- [ ] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+- [x] Follows the applicable guidelines
+- [x] Both `/code-review` rounds run per `AGENTS.md`; findings and fixes in commit messages
+- [x] If code changed: `write-readable-code` readability review run; findings fixed or explained
+- [x] Copy drafted with `/writing` and reviewed with `/writing-review`
+- [x] `make check` and `make test` green
+- [x] Moved `ongoing/` -> `done/` in the last work commit; plan updated; Implementation Record added
+
+## Implementation Record
+
+2026-12-03, in #30.
+
+**Built:** a "Where it runs" section in each package README, the npm, pnpm, and Bun choice on every install block, the sections on the packages page, a pointer from the home page, and the other commands in `llms.txt`.
+
+**Deviations:** on narrow screens the copy button takes its own row, because its longest message would cover the choices.
+
+**Reviews:** two `/code-review` rounds and one readability review; findings and fixes are in the commit messages. The building agent did the writing review of the new copy.
+
+**Checked on 2026-12-03:** `bun add` and `pnpm add` installed the published packages into empty projects, and the imports loaded. In Chrome, on a local build: the choice moved by arrow key; copying with a stand-in clipboard gave the shown command; pages at 360px and 1280px had no sideways scroll; and in a frame with scripts off, the choice still switched commands.
+
+**Still to record:** the check of the published site, which the plan needs before it is Done.
