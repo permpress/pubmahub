@@ -40,7 +40,7 @@ The owner approved them on 2026-12-03.
 - **D7. Version fingerprints.** An item carries one per supported algorithm, so a caller can match old rows while an algorithm changes. The parser todos specify the fields and normalisation.
 - **D8. The caller sanitises HTML.** The packages return published HTML wrapped in an `UntrustedHtml` object, with a base address per item. A wrapper cannot be mistaken for a safe string.
 - **D9. Parse XML without custom entities.** Decode the predefined and numeric references, tolerate a plain document type line, and cap nesting depth.
-- **D10. Allow only permissively licensed dependencies,** checked before each is added.
+- **D10. Allow only permissively licensed dependencies,** checked before each is added. One accepted exception: `lightningcss` (MPL-2.0), in the test tooling only ([D-003](../guidelines/stop-and-ask.md)).
 - **D11. Publish publicly to npm under the MIT licence.**
 - **D12. Control what ships.** The workspace root is private. Each package lists its files and has its own README and licence. CI inspects the packed result: no tests, fixtures, or research.
 - **D13. A merged version raise is a release** (owner, 2026-12-03). CI publishes it through trusted publishing without approval. A published version cannot be reused. Each package's first version is published by the owner.
@@ -180,11 +180,7 @@ Each new package is first published by hand, then bound to trusted publishing.
 
 Fixtures are small synthetic files that reproduce faults seen in real feeds. Copying real feed text needs recorded permission.
 
-## 5. Risks and open questions
-
-| Question | Options | Recommended | If unanswered |
-|---|---|---|---|
-| Accept `lightningcss` (MPL-2.0), a development-only part of the test tooling, as an exception to D10? | Accept; refuse and replace Vitest | Accept | Recorded as unconfirmed |
+## 5. Risks
 
 - **Workers limits.** A research agent read these in Cloudflare's [Workers](https://developers.cloudflare.com/workers/platform/limits/), [Queues](https://developers.cloudflare.com/queues/platform/limits/), and [D1](https://developers.cloudflare.com/d1/platform/limits/) docs on 2026-12-03. They are not verified here.
 
