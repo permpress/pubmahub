@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the docs site into site/dist from the package READMEs and SECURITY.md.
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHAPTERS } from "./chapters.mjs";
@@ -27,17 +27,18 @@ export async function buildSite(outDir) {
     ...CHAPTERS.map((chapter) => [`guide/${chapter.slug}.html`, chapterPage(chapter, packages)]),
   ]);
 
-  // Every page is rendered before the old site is removed, so a failed build leaves it alone.
+  // Everything is read and rendered before the old site is removed, so a bad source leaves it alone.
+  const stylesheet = await readFile(join(ROOT, "site", "style.css"));
   await rm(outDir, { recursive: true, force: true });
   for (const [path, html] of pages) {
     await mkdir(dirname(join(outDir, path)), { recursive: true });
     await writeFile(join(outDir, path), html);
   }
-  await copyFile(join(ROOT, "site", "style.css"), join(outDir, "style.css"));
+  await writeFile(join(outDir, "style.css"), stylesheet);
   return [...pages.keys()];
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const written = await buildSite(join(ROOT, "site", "dist"));
   console.log(`site: wrote ${written.length} pages to site/dist`);
 }

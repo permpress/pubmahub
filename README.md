@@ -12,7 +12,7 @@ The design and order of work are in [the plan](docs/plans/shared-feed-packages.m
 
 ## The docs site
 
-`make site` builds it into `site/dist/`. Its guide chapters come from sections of the package READMEs, chosen by heading, so renaming a heading means updating `site/chapters.mjs`.
+After `pnpm install`, `make site` builds the docs site into `site/dist/`. Its guide chapters come from sections of the package READMEs, chosen by heading, so renaming a heading means updating `site/chapters.mjs`.
 
 ## Work on it
 

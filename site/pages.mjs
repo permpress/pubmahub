@@ -1,5 +1,5 @@
 import { CHAPTERS } from "./chapters.mjs";
-import { codeBlock, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
+import { codeBlock, installCommand, INTRO, renderMarkdown, REPOSITORY_URL } from "./markdown.mjs";
 import { page, singleColumn } from "./layout.mjs";
 
 /**
@@ -15,18 +15,23 @@ export function chapterPage(chapter, packages) {
     }
     return sections.get(heading);
   });
+  // The notes come before the reference text, so that a narrow screen shows the warnings first.
   const body = `<div class="guide">
 ${chapterList(chapter)}
 <main id="content">
-<p class="kicker">CHAPTER ${index + 1} · ${packageName}</p>
+<div class="opening">
+<p class="kicker"><span class="caps">Chapter ${index + 1}</span> · ${packageName}</p>
 <h1>${chapter.title} <span>${chapter.titleAccent}</span></h1>
 <p class="lede">${chapter.lede}</p>
-${renderMarkdown(reference.join(""), file)}
-${previousAndNext(index)}
-</main>
+</div>
 <aside aria-label="Side notes">
 ${chapter.notes.map((note) => `<div>${note}</div>`).join("\n")}
 </aside>
+<div class="reference">
+${renderMarkdown(reference.join("\n\n"), file)}
+${previousAndNext(index)}
+</div>
+</main>
 </div>`;
   return page({ title: `${chapter.name} · pubmahub`, description: chapter.lede, root: "../", currentNavId: "guide", body });
 }
@@ -37,7 +42,7 @@ function chapterList(currentChapter) {
     return `<li><a href="${chapter.slug}.html"${current}><span class="number">${index + 1}</span><span>${chapter.name}</span></a></li>`;
   });
   return `<nav class="chapters" aria-label="Chapters">
-<p>THE LIFE OF A FEED</p>
+<p class="caps">The life of a feed</p>
 <ol>
 ${entries.join("\n")}
 </ol>
@@ -60,7 +65,7 @@ export function packagesPage(packages) {
       .join(" · ");
     return `<h2 id="${folder}">${name}</h2>
 ${renderMarkdown(summary, file)}
-${codeBlock(`npm install ${name}`, "sh")}
+${codeBlock(installCommand(sections.get(INTRO), file), "sh")}
 <p>Version ${version} · <a href="https://www.npmjs.com/package/${name}">npm</a> · <a href="${REPOSITORY_URL}/blob/main/${file}">README</a></p>
 <p>In the guide: ${chapterLinks}</p>`;
   });
@@ -71,7 +76,7 @@ ${codeBlock(`npm install ${name}`, "sh")}
 /** `policy` is the sections of SECURITY.md. */
 export function securityPage(policy) {
   const body = singleColumn(`<h1>Report a problem <span>in private</span></h1>
-${renderMarkdown(policy.get(INTRO), "SECURITY.md")}
+${renderMarkdown([...policy.values()].join("\n\n"), "SECURITY.md")}
 <h2 id="limits">Know the limits</h2>
 <ul>
 <li><a href="guide/fetch-safely.html#protection-on-workers-is-weaker">Protection on Workers is weaker</a> than on Node.</li>

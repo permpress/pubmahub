@@ -9,7 +9,7 @@ export const CHAPTERS = [
     name: "Fetch it safely",
     title: "Fetch it",
     titleAccent: "without trusting it",
-    lede: "Feed, image, and hub addresses come from strangers. One call requests them and refuses the ones that lead into your own network.",
+    lede: "Feed, image, and hub addresses come from strangers. One call requests them, with checks against reaching your own network. The checks are weaker on Workers.",
     packageFolder: "safe-fetch",
     headings: [INTRO, "What every call checks", "What redirects carry", "Protection on Node", "Protection on Workers is weaker"],
     notes: [
@@ -22,12 +22,12 @@ export const CHAPTERS = [
     name: "Find the feed",
     title: "Find the feed",
     titleAccent: "behind the page",
-    lede: "A reader gives you a web page. These calls tell you which feeds it links, and which hubs will push their changes.",
+    lede: "You have the address of a web page. These calls tell you which feeds it links, and which WebSub hubs a publisher names.",
     packageFolder: "feeds",
     headings: ["Find feeds and hubs"],
     notes: [
       "<strong>A failure is not an empty list.</strong> Show the error, and let the reader try again.",
-      "Paths such as <code>/feed</code> are never guessed.",
+      "<code>net</code> is what you pass to <code>safeFetch</code>, so install <code>@pubmahub/safe-fetch</code> too.",
     ],
   },
   {
@@ -35,7 +35,7 @@ export const CHAPTERS = [
     name: "Read it",
     title: "Read it as",
     titleAccent: "a stranger wrote it",
-    lede: "One parser reads RSS, Atom, and JSON Feed, podcasts included, and reports what it had to leave out.",
+    lede: "One parser reads RSS, Atom, and JSON Feed, podcasts included, and reports a document that is damaged or unreadable.",
     packageFolder: "feeds",
     headings: [INTRO, "Treat everything as untrusted", "Identity holds within one feed", "Dates without a zone are UTC", "Limits", "One measurement"],
     notes: [
@@ -52,8 +52,8 @@ export const CHAPTERS = [
     packageFolder: "feeds",
     headings: ["Poll a feed"],
     notes: [
+      "<strong>Save the items before the state,</strong> and the state only over the revision it came from.",
       "<strong>The state is plain JSON.</strong> The package sets no timer and stores nothing.",
-      "A changed body often repeats items. Compare their identifiers with what you stored.",
     ],
   },
   {
@@ -78,7 +78,7 @@ export const CHAPTERS = [
     packageFolder: "websub",
     headings: ["Receive deliveries", "Renew and expire", "Protect the callback"],
     notes: [
-      "<strong>A signature proves who sent it,</strong> not that the content is safe to show.",
+      "<strong>A good signature shows that the sender knows your secret,</strong> not that the content is safe to show.",
       "Keep polling the topic, less often, while push is active.",
     ],
   },

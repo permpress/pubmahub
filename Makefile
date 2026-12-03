@@ -1,5 +1,6 @@
 # One task entry point. `make ci` runs what CI runs, so "green locally" means "green in CI".
-# CI runs `make check-docs` on every pull request, and `check-code` and `test` when code changes.
+# CI runs `make check-docs` on every pull request, and the code targets when code, a package README,
+# or SECURITY.md changes.
 
 .PHONY: help check check-docs check-code check-package site fmt test todos doctor ci
 

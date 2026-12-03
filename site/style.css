@@ -49,6 +49,7 @@ h1 { margin: 6px 0 16px; font-size: clamp(36px, 8vw, 56px); line-height: 1.08; }
 h2 { margin: 44px 0 12px; font-size: clamp(26px, 5vw, 34px); line-height: 1.2; }
 .lede { margin: 0 0 24px; font-size: 21px; line-height: 1.6; color: var(--ink-soft); }
 .kicker { margin: 0; font: 13px var(--code-font); color: var(--accent); }
+.caps { text-transform: uppercase; }
 
 code { font-family: var(--code-font); font-size: 0.9em; }
 :not(pre) > code { padding: 1px 4px; background: var(--panel); }
@@ -77,7 +78,7 @@ th { font: 12px var(--code-font); color: var(--ink-muted); border-bottom-color: 
 
 .guide {
   display: grid;
-  grid-template-columns: 220px minmax(0, 672px) 220px;
+  grid-template-columns: 220px minmax(0, 940px);
   justify-content: center;
   gap: 48px;
   padding: 40px;
@@ -89,7 +90,11 @@ th { font: 12px var(--code-font); color: var(--ink-muted); border-bottom-color: 
 .chapters a[aria-current] { background: var(--panel); color: var(--ink); font-weight: 600; }
 .number { font: 22px var(--heading-font); color: var(--accent); }
 
-aside { display: flex; flex-direction: column; gap: 28px; padding-top: 190px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.guide main { display: grid; grid-template-columns: minmax(0, 672px) 220px; column-gap: 48px; align-content: start; }
+.opening, .reference { grid-column: 1; }
+.reference > h2:first-child { margin-top: 20px; }
+
+aside { grid-column: 2; grid-row: 1 / span 2; align-self: start; display: flex; flex-direction: column; gap: 28px; padding-top: 190px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
 aside div { padding-top: 10px; border-top: 1px solid var(--rule); }
 aside div:first-child { border-top: 2px solid var(--accent); }
 
@@ -97,12 +102,12 @@ aside div:first-child { border-top: 2px solid var(--accent); }
 
 @media (max-width: 1100px) {
   .guide { grid-template-columns: 200px minmax(0, 672px); }
-  aside { grid-column: 2; padding-top: 0; }
+  .guide main { grid-template-columns: minmax(0, 1fr); }
+  aside { grid-column: 1; grid-row: auto; gap: 16px; padding-top: 0; }
 }
 
 @media (max-width: 760px) {
   header.site { padding: 12px 20px; }
   .column { padding: 24px 20px; }
   .guide { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 24px 20px; }
-  aside { grid-column: 1; }
 }

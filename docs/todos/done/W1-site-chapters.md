@@ -87,6 +87,8 @@ README prose was written for npm. A chapter may need a heading added or reworded
 
 ## Implementation Record
 
-2026-12-03. `make site` writes nine pages. In Chrome, a guide page was viewed at desktop width. All nine pages were loaded in a 356 pixel wide frame and none scrolled sideways. No other browser, screen reader, or real phone was used.
+2026-12-03. `make site` writes nine pages. In Chrome, all nine were loaded in frames 360, 900, and 1280 pixels wide: no page scrolled sideways. One guide page was viewed by eye at desktop width, and another two at 360 pixels. On one guide page, the first Tab press showed the skip link.
 
-The side notes were written for the site. The home page is a list of chapters until W2.
+Not checked: a full keyboard pass, other browsers, a screen reader, and a real phone.
+
+The reviews added refusals of raw HTML, images, and unsafe links in the Markdown, and moved side notes above the reference text on narrow screens. The side notes were written for the site. The home page is a list of chapters until W2.
