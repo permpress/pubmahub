@@ -4,13 +4,14 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHAPTERS } from "./chapters.mjs";
+import { textFiles } from "./llms.mjs";
 import { readSections } from "./markdown.mjs";
 import { chapterPage, homePage, packagesPage, securityPage } from "./pages.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PACKAGE_FOLDERS = ["safe-fetch", "feeds", "websub"];
 /** Files in `site/` that are published as they are. */
-const ASSETS = ["style.css", "home.js"];
+const ASSETS = ["style.css", "home.js", "copy.js", "logo.svg", "favicon.svg", "apple-touch-icon.png"];
 
 export async function buildSite(outDir) {
   const packages = new Map();
@@ -28,21 +29,22 @@ export async function buildSite(outDir) {
     ["security.html", securityPage(policy)],
     ...CHAPTERS.map((chapter) => [`guide/${chapter.slug}.html`, chapterPage(chapter, packages)]),
   ]);
+  const files = new Map([...pages, ...textFiles(packages, policy)]);
 
   // Everything is read and rendered before the old site is removed, so a bad source leaves it alone.
   const assets = await Promise.all(ASSETS.map(async (name) => [name, await readFile(join(ROOT, "site", name))]));
   await rm(outDir, { recursive: true, force: true });
-  for (const [path, html] of pages) {
+  for (const [path, text] of files) {
     await mkdir(dirname(join(outDir, path)), { recursive: true });
-    await writeFile(join(outDir, path), html);
+    await writeFile(join(outDir, path), text);
   }
   for (const [name, bytes] of assets) {
     await writeFile(join(outDir, name), bytes);
   }
-  return [...pages.keys()];
+  return [...files.keys()];
 }
 
 if (import.meta.main) {
   const written = await buildSite(join(ROOT, "site", "dist"));
-  console.log(`site: wrote ${written.length} pages to site/dist`);
+  console.log(`site: wrote ${written.length} pages and text files to site/dist`);
 }

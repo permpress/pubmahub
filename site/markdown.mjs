@@ -1,6 +1,5 @@
 import { Marked, lexer } from "marked";
-import { highlightTypeScript } from "./highlight.mjs";
-import { escapeHtml } from "./html.mjs";
+import { highlight } from "./highlight.mjs";
 
 export const REPOSITORY_URL = "https://github.com/permpress/pubmahub";
 
@@ -75,6 +74,44 @@ export function renderMarkdown(markdown, file) {
   return marked.parser(tokens).replaceAll("<table>", '<div class="scroll" tabindex="0"><table>').replaceAll("</table>", "</table></div>");
 }
 
+// Code in backticks, which is left as written, or the end of an inline link such as `](../x.md "T")`.
+// It does not know `~~~` or indented code, other title quotes, or brackets in an address: the checks
+// after the rewrite refuse whatever it gets wrong there.
+const CODE_OR_DESTINATION = /(?<code>```[\s\S]*?```|`[^`\n]*`)|\]\(\s*(?<address><[^<>\n]*>|[^()\s]+)(?<title>\s+"[^"\n]*")?\s*\)/g;
+// A Markdown escape, such as the backslash in `a\_b`: one before any ASCII punctuation.
+const BACKSLASH_ESCAPE = /\\([!-/:-@[-`{-~])/g;
+
+/**
+ * Returns Markdown taken from `file` with each link's address made absolute, for readers outside the
+ * repository. Refuses what `renderMarkdown` refuses, and a relative link it cannot rewrite.
+ */
+export function absoluteLinks(markdown, file) {
+  const fileUrl = `${REPOSITORY_URL}/blob/main/${file}`;
+  // Only for its refusals: these tokens are thrown away.
+  new Marked().walkTokens(lexer(markdown), (token) => checkAndResolveToken(token, file, fileUrl));
+  // marked cannot write Markdown back, so the addresses are replaced in the source text.
+  const rewritten = markdown.replace(CODE_OR_DESTINATION, (found, ...rest) => {
+    // A replacer's last argument holds the named groups.
+    const { code, address, title = "" } = rest.at(-1);
+    if (code) {
+      return found;
+    }
+    const target = new URL(address.replace(/^<|>$/g, "").replace(BACKSLASH_ESCAPE, "$1"), fileUrl);
+    return `](${target.href}${title})`;
+  });
+  // With no base, only an absolute address parses: a relative one here was missed.
+  new Marked().walkTokens(lexer(rewritten), (token) => {
+    if (token.type === "link" && !URL.canParse(token.href)) {
+      throw new Error(`${file} has a relative link the text files cannot carry: ${token.href}. Write it as [text](address)`);
+    }
+  });
+  // Absolute addresses render as the relative ones did, so any difference is a wrong replacement.
+  if (renderMarkdown(rewritten, file) !== renderMarkdown(markdown, file)) {
+    throw new Error(`${file} would read differently with its links made absolute: look for "](" in code or after a backslash`);
+  }
+  return rewritten;
+}
+
 /** Throws for a token the site must not publish, and makes a link's address absolute. */
 function checkAndResolveToken(token, file, fileUrl) {
   if (token.type === "html") {
@@ -96,8 +133,6 @@ function checkAndResolveToken(token, file, fileUrl) {
   token.href = target.href;
 }
 
-const TYPESCRIPT_LANGUAGES = new Set(["ts", "typescript", "js"]);
-
 /** The first shell block of a README's introduction, which says how to install the package. */
 export function installCommand(introduction, file) {
   const block = lexer(introduction).find((token) => token.type === "code" && token.lang === "sh");
@@ -108,7 +143,6 @@ export function installCommand(introduction, file) {
 }
 
 export function codeBlock(source, language) {
-  const html = TYPESCRIPT_LANGUAGES.has(language) ? highlightTypeScript(source) : escapeHtml(source);
   // Focusable, so that a keyboard can scroll a long line into view.
-  return `<pre class="panel" tabindex="0"><code>${html}</code></pre>\n`;
+  return `<pre class="panel" tabindex="0"><code>${highlight(source, language)}</code></pre>\n`;
 }

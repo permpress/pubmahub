@@ -13,10 +13,13 @@ const NAV_LINKS = [
 /**
  * Wraps a page body in the shared document and header. `root` is the relative path from the page to
  * the site's top folder, so that the site works under any address. `script` names a file in that
- * folder to run on the page.
+ * folder to run on this page, besides the copy buttons. `markdownPath` is the page's text version,
+ * relative to the page.
  */
-export function page({ title, description, root, currentNavId, script, body }) {
-  const scriptTag = script ? `\n<script src="${root}${script}" defer></script>` : "";
+export function page({ title, description, root, currentNavId, script, markdownPath, body }) {
+  const scripts = ["copy.js", ...(script ? [script] : [])];
+  const scriptTags = scripts.map((name) => `<script src="${root}${name}" defer></script>`).join("\n");
+  const alternate = markdownPath ? `\n<link rel="alternate" type="text/markdown" href="${markdownPath}">` : "";
   const links = NAV_LINKS.map(({ id, label, path }) => {
     const current = id === currentNavId ? ' aria-current="true"' : "";
     return `<a href="${root}${path}"${current}>${label}</a>`;
@@ -30,18 +33,24 @@ export function page({ title, description, root, currentNavId, script, body }) {
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${escapeHtml(FONTS_URL)}">
-<link rel="stylesheet" href="${root}style.css">${scriptTag}
+<link rel="stylesheet" href="${root}style.css">
+<link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${root}apple-touch-icon.png">${alternate}
+${scriptTags}
 </head>
 <body>
 <a class="skip" href="#content">Skip to the content</a>
 <header class="site">
-<a class="wordmark" href="${root}index.html">pub<span>mahub</span></a>
+<a class="wordmark" href="${root}index.html"><img src="${root}logo.svg" alt="" width="36" height="36">pub<span>mahub</span></a>
 <nav aria-label="Main">
 ${links}
 <a href="${REPOSITORY_URL}">GitHub</a>
 </nav>
 </header>
 ${body}
+<footer class="site">
+<p>The docs as text, for language models: <a href="${root}llms.txt">llms.txt</a> · <a href="${root}llms-full.txt">llms-full.txt</a></p>
+</footer>
 </body>
 </html>
 `;
