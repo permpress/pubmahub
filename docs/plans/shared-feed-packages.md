@@ -103,9 +103,11 @@ pollFeed(state: PollState, net: Net, now: Date, options?: { maxItems?: number; i
 // @pubmahub/websub
 interface Subscription {
   v: 1; rev: number; callbackId: string; callback: string; topic: string; hub: string;
-  active?: { secret?: string; expiresAt: string };
+  active?: { secret?: string; confirmedAt: string; expiresAt: string };
   pending?: { mode: "subscribe" | "unsubscribe"; secret?: string; requestedAt: string };
-  abandoned?: { secret: string; until: string }[];        // replaced, dropped, or timed out
+  replaced?: { secret: string; until: string };           // by the last confirmation
+  abandoned?: { secret: string; until: string }[];        // dropped or timed out
+  leaving?: true; setbacks?: { count: number; retryAt: string };
   ended?: "denied" | "unsubscribed";
 }
 prepareSubscribe(previous: Subscription | null,
@@ -118,15 +120,15 @@ handleVerification(request: Request, state: Subscription | null, now: Date):
   { response: Response; state: Subscription | null;
     event: "verified" | "unsubscribed" | "denied" | "refused" };
 handleDelivery(request: Request, state: Subscription | null, now: Date, limits: { maxBytes: number }):
-  Promise<{ response: Response; state: Subscription | null; result:
+  Promise<{ response: Response; result:
     | { kind: "delivery"; bytes: Uint8Array; contentType: string }
-    | { kind: "poll-topic"; reason: "too-large" | "unsigned" }
-    | { kind: "rejected"; reason: "signature" | "unknown" | "not-active" | "expired" } }>;
+    | { kind: "poll-topic"; reason: "too-large" | "no-secret" }
+    | { kind: "rejected"; reason: "method" | "signature" | "unknown" | "not-active" | "expired" } }>;
 needsRenewal(state: Subscription, now: Date): boolean;
 expirePending(state: Subscription, now: Date): Subscription;
 ```
 
-The caller picks the subscription from its own callback path. `handleDelivery` consumes the request body. If `hub` differs from the previous record, `prepareSubscribe` returns a new one; the caller keeps the old record until it ends.
+The caller picks the subscription from its own callback path. `handleDelivery` may consume the request body and changes no state. If `hub` differs from the previous record, `prepareSubscribe` returns a new one; the caller keeps the old record until it ends.
 
 ### Subscription rules
 
@@ -169,7 +171,7 @@ The caller picks the subscription from its own callback path. `handleDelivery` c
 | [F5](../todos/done/F5-poll-feed.md) (done) | `pollFeed` | F2, F4b, F6 | Validators, redirects, `Retry-After`, backoff; applying a result twice or late is safe |
 | [F7](../todos/done/F7-release-feeds.md) (done) | Release `feeds`; trial from a fresh project | F3, F5, F6 | A fresh project polls a feed with the installed packages |
 | [F8](../todos/done/F8-websub-subscribe.md) (done) | `websub` subscribe, unsubscribe, verification, and denial | F2, F6 | Fake hub reaches active; every verification and denial row tested |
-| F9 | Signed delivery and renewal | F4b, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
+| [F9](../todos/done/F9-websub-delivery.md) (done) | Signed delivery and renewal | F4b, F8 | Every delivery row tested; either secret accepted during a renewal; a failed renewal keeps deliveries working |
 | F10 | Release `websub`; live check against a real hub or websub.rocks | F7, F9 | One signed delivery parsed, or the check marked pending |
 
 The first release of a new package is the owner's to run. The deployed probe and live hub checks need the owner's typed yes in that session. F9 is likely to need splitting.
