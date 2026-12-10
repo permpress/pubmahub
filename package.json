@@ -10,7 +10,7 @@
     "test:packages": "vitest run"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.9.2",
+    "@cloudflare/vitest-plugin": "1.10.2",
     "@types/node": "24.19.4",
     "marked": "18.3.0",
     "typescript": "7.0.2",
